@@ -2,6 +2,8 @@
 
 The Melodic Discrimination Test (MDT) is the first instrument in this package. It uses the original 1,920-item v4 bank, a three-alternative audio task, and a default length of 20 scored trials. An example experiment runs the instructions, worked example, two practice questions with feedback and the adaptive test. Participants can repeat the training. The module takes the original dictionary language codes, defaulting to English.
 
+For a new port or a change to an experiment, start with the [contributor and agent instructions](AGENTS.md). They link to the PsyNet skills for the version this project uses.
+
 ## Run the example locally
 
 In a Python 3.12 PsyNet experiment environment with local PostgreSQL and Redis available, run the following from this checkout. The example pins the PsyNet revision used for the bot test.
