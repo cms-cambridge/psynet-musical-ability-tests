@@ -1,0 +1,25 @@
+import psynet.experiment
+from psynet.timeline import Timeline
+
+from musical_tests.psynet_mdt import MDTTrial, melodic_discrimination_test
+from musical_tests.scoring import METHODS
+
+
+class Exp(psynet.experiment.Experiment):
+    label = "Melodic Discrimination Test"
+    browser_capabilities = {"audio_playback"}
+    timeline = Timeline(melodic_discrimination_test())
+
+    def test_check_bot(self, bot, **kwargs):
+        trials = sorted(
+            (t for t in bot.all_trials if isinstance(t, MDTTrial)), key=lambda t: t.id
+        )
+        assert len(trials) == 20
+        assert trials[0].definition["item_index"] == 1
+        assert len({t.definition["original_melody"] for t in trials}) == 20
+        for trial in trials:
+            assert trial.complete and trial.finalized
+            for method in METHODS:
+                assert -4 <= trial.var.estimates[f"ability_{method}"] <= 4
+                assert trial.var.estimates[f"ability_{method}_sem"] > 0
+        assert bot.var.MDT["ability"] == trials[-1].var.estimates["ability_WL"]

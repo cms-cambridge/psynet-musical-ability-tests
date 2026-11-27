@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "psynet-musical-ability-tests"
+version = "0.1.0"
+description = "Adaptive musical ability tests and psychTestRCAT-compatible scoring"
+requires-python = ">=3.10"
+dependencies = ["numpy", "scipy"]
+
+[tool.setuptools.packages.find]
+include = ["musical_tests*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+musical_tests = ["data/*.csv", "data/LICENSE.md"]

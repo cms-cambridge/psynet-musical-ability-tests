@@ -1,0 +1,5 @@
+[Config]
+title = Melodic Discrimination Test
+description = Listen to three versions of a melody and choose the odd one out.
+recruiter = generic
+auto_recruit = false
