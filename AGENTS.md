@@ -30,8 +30,12 @@ psynet scripts scaffold --skip-constraints
 Open `.cursor/skills/psynet/implement-experiment/SKILL.md` from that directory.
 These are Markdown files any editor or agent can read. The scaffold creates
 missing experiment boilerplate as well. Use `psynet docs show code/writing_a_timeline`
-to open a referenced manual page. In a PR or handover, identify the guidance
-that informed the implementation and the check that exercised the behaviour.
+to open a referenced manual page when the installation includes the manual.
+For installations without it, open the same page under the [pinned manual
+source][manual], e.g. `code/writing_a_timeline.rst`. In a PR or handover,
+identify the guidance that informed the implementation and the check that
+exercised the behaviour.
 
 [implement]: https://gitlab.com/PsyNetDev/PsyNet/-/blob/7a53b1292ca709f9ad9647645e9cfbdf322e6adc/.cursor/skills/experiment/implement-experiment/SKILL.md
 [skills]: https://gitlab.com/PsyNetDev/PsyNet/-/tree/7a53b1292ca709f9ad9647645e9cfbdf322e6adc/.cursor/skills/experiment
+[manual]: https://gitlab.com/PsyNetDev/PsyNet/-/tree/7a53b1292ca709f9ad9647645e9cfbdf322e6adc/docs
