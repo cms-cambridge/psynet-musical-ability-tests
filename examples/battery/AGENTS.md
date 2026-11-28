@@ -1,0 +1,1 @@
+Start with the [repository instructions](../../AGENTS.md) for the pinned PsyNet skills. The [battery walkthrough](../../tests/battery_browser.cjs) checks participant-facing changes against the original audio and video.

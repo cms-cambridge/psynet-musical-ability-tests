@@ -1,0 +1,5 @@
+[Config]
+title = Musical ability tests
+description = Listen for mistuning, identify the beat, and imagine pitches from arrows.
+recruiter = generic
+auto_recruit = false
