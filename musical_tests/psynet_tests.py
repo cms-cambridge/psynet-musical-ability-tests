@@ -1,6 +1,7 @@
 """Reusable PsyNet modules for the MPT, CA-BAT and PIAT."""
 
 import random
+from collections import Counter
 
 from psynet.timeline import CodeBlock, Module, join, while_loop
 from psynet.trial.main import Trial
@@ -42,7 +43,11 @@ def _module(
     pages = MusicPages(instrument, language)
     bank = item_bank(instrument)
     family = FAMILY[instrument]
-    limit = len({r[family] for r in bank.values()}) if family else len(bank)
+    key_counts = Counter(row["answer"] for row in bank.values())
+    # Every independently sampled PIAT answer plan must be playable, even all matches.
+    limit = (
+        len({r[family] for r in bank.values()}) if family else min(key_counts.values())
+    )
     if type(num_items) is not int or not 1 <= num_items <= limit:
         raise ValueError(f"num_items must be between 1 and {limit}")
     if interim_estimator not in METHODS or final_estimator not in METHODS:
@@ -51,7 +56,7 @@ def _module(
     media = media_dir.rstrip("/")
     answer_plan = f"{label}_correct_answers"
 
-    keys = sorted({row["answer"] for row in bank.values()})
+    keys = sorted(key_counts)
 
     def plan_answers(participant):
         participant.var.set(answer_plan, random.choices(keys, k=num_items))

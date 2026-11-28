@@ -1,7 +1,6 @@
 """Calibrated banks and bOpt selection for MPT, CA-BAT and PIAT."""
 
 import csv
-import warnings
 from functools import lru_cache
 from importlib.resources import files
 
@@ -54,14 +53,6 @@ def nearest_items(
         and (required_answer is None or row["answer"] == required_answer)
     ]
     if not eligible:
-        # A very long PIAT can exhaust one key. Never repeat an administered row.
-        eligible = [row for i, row in bank.items() if i not in used]
-        if not eligible:
-            raise ValueError("The item bank is exhausted")
-        warnings.warn(
-            "No item satisfies content balancing; using the unused bank",
-            RuntimeWarning,
-            stacklevel=2,
-        )
+        raise ValueError("No unused item satisfies the selection constraints")
     distance = min(abs(row["difficulty"] - theta) for row in eligible)
     return [row["id"] for row in eligible if abs(row["difficulty"] - theta) == distance]

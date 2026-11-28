@@ -79,8 +79,7 @@ def test_complete_banks(instrument, size):
 def test_exhausted_answer_key():
     bank = item_bank("piat")
     ids = [i for i, r in bank.items() if r["answer"] == 1]
-    with pytest.warns(RuntimeWarning, match="content balancing"):
-        candidates = nearest_items("piat", 0, ids, required_answer=1)
-    assert all(bank[i]["answer"] == 0 for i in candidates)
-    with pytest.raises(ValueError, match="exhausted"):
+    with pytest.raises(ValueError, match="No unused item"):
+        nearest_items("piat", 0, ids, required_answer=1)
+    with pytest.raises(ValueError, match="No unused item"):
         nearest_items("piat", 0, list(bank))

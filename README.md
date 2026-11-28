@@ -43,7 +43,7 @@ All three accept `num_items`, `take_training`, `label`, `language`, `media_dir`,
 - **CA-BAT** uses the bank difficulty excluding track effects and presents each track at most once. It also accepts `constrain_answers=True`. Set `fix_first_item=True` to restrict the first draw to the original pair of items 23 and 24. Both options default to false. Its default result label is `BAT`. Languages are `de`, `en`, `fr`, `ru`, `es`, `nl`, `it`, `lv` and `pt`.
 - **PIAT** independently draws the required match/no-match key for each trial with replacement and excludes previously administered items. The participant variable `<label>_correct_answers` stores the plan. Scored answers use `"1"` for Match and `"0"` for No match. Languages are `en`, `de`, `tr`, `it` and `lv`.
 
-MPT and CA-BAT lengths must fit the available songs or tracks. PIAT lengths may extend to the bank size. If a very long PIAT exhausts one answer key, the module warns and draws from the remaining unused items. Each scored trial stores the requested key and the key actually presented.
+MPT and CA-BAT lengths must fit the available songs or tracks. PIAT accepts up to 1,800 trials, the number of unique items available for either answer key. This ensures even an all-match or all-no-match schedule can run to completion. Each scored trial stores the required key and the key of the selected item.
 
 The default media roots are the original Gold-MSI hosts. The browser attempts playback when a trial starts and provides a play button if a browser gesture is required. Answers open after the clip finishes. For a local or institutional mirror, pass its root URL as `media_dir` and retain the following paths.
 
