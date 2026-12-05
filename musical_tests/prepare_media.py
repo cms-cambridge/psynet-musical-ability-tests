@@ -5,16 +5,27 @@ import csv
 import hashlib
 import logging
 import os
+import re
 import shutil
+import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from importlib.resources import files
 from pathlib import Path
-from tempfile import NamedTemporaryFile, TemporaryFile
+from tempfile import NamedTemporaryFile, TemporaryDirectory
+from urllib.error import HTTPError
+from urllib.parse import unquote
 from urllib.request import urlopen
 from zipfile import ZipFile
 
 ORIGIN = "https://media.gold-msi.org/test_materials/MDT/v4/"
+MDT_V4_RELEASE = (
+    "https://github.com/cms-cambridge/psynet-musical-ability-tests"
+    "/releases/download/mdt-media-v4/mdt-v4.zip"
+)
+_GITHUB_RELEASE_ASSET = re.compile(
+    r"https://github\.com/([\w.-]+/[\w.-]+)/releases/download/([^/?#]+)/([\w.-]+)"
+)
 logger = logging.getLogger(__name__)
 
 
@@ -51,6 +62,46 @@ def _download_clip(destination, rel, expected):
         _install(stream, destination / rel, expected)
 
 
+def _download_archive(url, path):
+    try:
+        with urlopen(url, timeout=60) as response, path.open("wb") as output:
+            shutil.copyfileobj(response, output)
+        return
+    except HTTPError as error:
+        release = _GITHUB_RELEASE_ASSET.fullmatch(url)
+        if release is None or error.code not in (403, 404):
+            raise
+        error.close()
+
+    repository, tag, filename = release.groups()
+    try:
+        subprocess.run(
+            [
+                "gh",
+                "release",
+                "download",
+                "--repo",
+                repository,
+                "--pattern",
+                filename,
+                "--output",
+                str(path),
+                "--",
+                unquote(tag),
+            ],
+            check=True,
+        )
+    except FileNotFoundError as error:
+        raise RuntimeError(
+            "Install GitHub CLI and sign in with gh auth login to download the private MDT release."
+        ) from error
+    except subprocess.CalledProcessError as error:
+        raise RuntimeError(
+            f"Could not download {filename} from {repository}. "
+            "Check that GitHub CLI is authenticated and can read the repository."
+        ) from error
+
+
 def prepare(destination, source=None, *, archive_url=None):
     """Populate a directory with the original recordings, verified by file."""
     if source is not None and archive_url is not None:
@@ -66,9 +117,9 @@ def prepare(destination, source=None, *, archive_url=None):
             raise ValueError(f"Existing file differs from MDT v4: {target}")
     if missing and archive_url:
         logger.info("Downloading the MDT v4 archive for %d missing clips", len(missing))
-        with TemporaryFile() as download:
-            with urlopen(archive_url, timeout=60) as response:
-                shutil.copyfileobj(response, download)
+        with TemporaryDirectory() as staging:
+            download = Path(staging) / "mdt.zip"
+            _download_archive(archive_url, download)
             with ZipFile(download) as archive:
                 absent = missing.keys() - set(archive.namelist())
                 if absent:

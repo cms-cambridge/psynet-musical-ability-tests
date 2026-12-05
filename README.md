@@ -57,7 +57,7 @@ The battery streams its clips and requires no media download step. When building
 
 ## Run the MDT example locally
 
-In a Python 3.12 PsyNet experiment environment with local PostgreSQL and Redis available, run the following from this checkout. The example pins the PsyNet revision used for the bot test.
+In a Python 3.12 PsyNet experiment environment with local PostgreSQL and Redis available, run the following from this checkout. The example pins the PsyNet revision used for the bot test. For the first launch, install the GitHub CLI and sign in with `gh auth login` using an account that can read this private repository. CI can supply `GH_TOKEN` with repository Contents read access.
 
 ```sh
 python -m pip install -r examples/mdt/requirements.txt -c examples/mdt/constraints.txt
@@ -66,11 +66,11 @@ cd examples/mdt
 psynet debug local --isolated
 ```
 
-PsyNet prepares the audio as part of launch. On first launch the module fetches the original MP3s from Gold-MSI and verifies all 1,923 files against the bundled SHA-256 manifest. The 1.09 GiB source cache lives at `~/.cache/musical-tests/mdt-v4` on the machine launching the experiment. Set `MDT_MEDIA_CACHE` to use another directory outside the experiment. You can prefill it with `python -m musical_tests.prepare_media "$MDT_MEDIA_CACHE" --source /path/to/test-materials`. This accepts both the hosted layout and the historic layout with `examples/` beside `v4/item_bank/`.
+PsyNet prepares the audio as part of launch. On a cache miss the example fetches the [MDT v4 release archive](https://github.com/cms-cambridge/psynet-musical-ability-tests/releases/tag/mdt-media-v4) and verifies all 1,923 recordings against the bundled SHA-256 manifest. The 1.09 GiB source cache lives at `~/.cache/musical-tests/mdt-v4` on the machine launching the experiment. Set `MDT_MEDIA_CACHE` to use another directory outside the experiment. You can prefill it with `python -m musical_tests.prepare_media "$MDT_MEDIA_CACHE" --source /path/to/test-materials`. This accepts both the hosted layout and the historic layout with `examples/` beside `v4/item_bank/`.
 
 PsyNet registers the MP3s as managed assets. Later launches reuse the verified source files and skip copies already in the same asset store. With the default storage, participants load the audio from the experiment's own origin and the application bundle stays small. For a deployed experiment, include the Python package in its runtime environment as well.
 
-If you host a versioned ZIP, pass `media_archive_url="https://your-host.example/mdt-v4.zip"` to `melodic_discrimination_test()`. Use a URL reachable by the launching machine and put `examples/` and `item_bank/` at the ZIP root. The same manifest verifies every extracted clip. If you already serve the audio directly to participants, pass `media_dir` with that playback root instead. For an existing `static/mdt/` directory, this is `media_dir="/static/mdt"`. A cross-origin playback root must allow the experiment's origin in CORS.
+For your own experiment, use `media_archive_url=MDT_V4_RELEASE` (imported from `musical_tests.prepare_media`) to use the GitHub pack. Calling `melodic_discrimination_test()` with no media arguments fetches the original clips from Gold-MSI. You can also supply your own archive URL with `examples/` and `item_bank/` at the ZIP root. The same manifest verifies every extracted clip. If you already serve the audio directly to participants, pass `media_dir` with that playback root. For an existing `static/mdt/` directory, this is `media_dir="/static/mdt"`. A cross-origin playback root must allow the experiment's origin in CORS.
 
 ## Use MDT in a battery
 
@@ -108,7 +108,7 @@ cd examples/mdt
 psynet test local
 ```
 
-On a fresh machine, launch the MDT example once before running the bot test. Downloading the full bank from Gold-MSI can exceed the bot harness's 60-second startup timeout.
+On a fresh machine, launch the MDT example once before running the bot test. Downloading the full bank can exceed the bot harness's 60-second startup timeout.
 
 The reference data contain synthetic responses. Four complete adaptive histories cover all-correct, all-incorrect, mixed and alternating answers. At each step the tests check that the R-selected ID is among the Python candidates and compare the estimates and errors with catR 3.17. A separate fixture varies all four item parameters. To regenerate the fixtures from the repository root, run `Rscript tests/generate_reference.R` with catR 3.17 installed. Runtime scoring requires only NumPy and SciPy.
 

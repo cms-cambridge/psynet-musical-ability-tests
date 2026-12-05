@@ -1,6 +1,7 @@
 import psynet.experiment
 from psynet.timeline import Timeline
 
+from musical_tests.prepare_media import MDT_V4_RELEASE
 from musical_tests.psynet_mdt import MDTTrial, melodic_discrimination_test
 from musical_tests.scoring import METHODS
 
@@ -8,7 +9,7 @@ from musical_tests.scoring import METHODS
 class Exp(psynet.experiment.Experiment):
     label = "Melodic Discrimination Test"
     browser_capabilities = {"audio_playback"}
-    timeline = Timeline(melodic_discrimination_test())
+    timeline = Timeline(melodic_discrimination_test(media_archive_url=MDT_V4_RELEASE))
 
     def test_check_bot(self, bot, **kwargs):
         trials = sorted(

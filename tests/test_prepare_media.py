@@ -1,5 +1,7 @@
 import hashlib
 from io import BytesIO
+from pathlib import Path
+from urllib.error import HTTPError
 from zipfile import ZipFile
 
 import pytest
@@ -56,6 +58,41 @@ def test_archive_preparation_reuses_verified_files(tmp_path, monkeypatch):
         for path in destination.rglob("*.mp3")
     } == clips
     assert not (tmp_path / "unexpected.mp3").exists()
+
+
+def test_private_github_archive_uses_authenticated_release_download(
+    tmp_path, monkeypatch
+):
+    clip = "examples/ex1.mp3"
+    audio = b"training clip"
+    monkeypatch.setattr(
+        prepare_media,
+        "media_manifest",
+        lambda: {clip: hashlib.sha256(audio).hexdigest()},
+    )
+
+    def anonymous_download(url, timeout):
+        raise HTTPError(url, 404, "Not Found", {}, None)
+
+    def authenticated_download(command, *, check):
+        assert check
+        assert command[:3] == ["gh", "release", "download"]
+        assert (
+            command[command.index("--repo") + 1]
+            == "cms-cambridge/psynet-musical-ability-tests"
+        )
+        assert command[command.index("--pattern") + 1] == "mdt-v4.zip"
+        assert command[-1] == "mdt-media-v4"
+        path = Path(command[command.index("--output") + 1])
+        with ZipFile(path, "w") as archive:
+            archive.writestr(clip, audio)
+
+    monkeypatch.setattr(prepare_media, "urlopen", anonymous_download)
+    monkeypatch.setattr(prepare_media.subprocess, "run", authenticated_download)
+    assert (
+        prepare_media.prepare(tmp_path, archive_url=prepare_media.MDT_V4_RELEASE) == 1
+    )
+    assert (tmp_path / clip).read_bytes() == audio
 
 
 def test_archive_preparation_rejects_corrupt_clip_and_allows_retry(
