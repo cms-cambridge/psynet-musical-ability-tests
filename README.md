@@ -57,7 +57,7 @@ The battery streams its clips and requires no media download step. When building
 
 ## Run the MDT example locally
 
-In a Python 3.12 PsyNet experiment environment with local PostgreSQL and Redis available, run the following from this checkout. The example pins the PsyNet revision used for the bot test. For the first launch, install the GitHub CLI and sign in with `gh auth login` using an account that can read this private repository. CI can supply `GH_TOKEN` with repository Contents read access.
+In a Python 3.12 PsyNet experiment environment with local PostgreSQL and Redis available, run the following from this checkout. The example pins the PsyNet revision used for the bot test.
 
 ```sh
 python -m pip install -r examples/mdt/requirements.txt -c examples/mdt/constraints.txt
@@ -66,11 +66,13 @@ cd examples/mdt
 psynet debug local --isolated
 ```
 
-PsyNet prepares the audio as part of launch. On a cache miss the example fetches the [MDT v4 release archive](https://github.com/cms-cambridge/psynet-musical-ability-tests/releases/tag/mdt-media-v4) and verifies all 1,923 recordings against the bundled SHA-256 manifest. The 1.09 GiB source cache lives at `~/.cache/musical-tests/mdt-v4` on the machine launching the experiment. Set `MDT_MEDIA_CACHE` to use another directory outside the experiment. You can prefill it with `python -m musical_tests.prepare_media "$MDT_MEDIA_CACHE" --source /path/to/test-materials`. This accepts both the hosted layout and the historic layout with `examples/` beside `v4/item_bank/`.
+PsyNet prepares the audio as part of launch. The example downloads missing clips from Gold-MSI over HTTPS and verifies all 1,923 recordings against the bundled SHA-256 manifest. The 1.09 GiB source cache lives at `~/.cache/musical-tests/mdt-v4` on the machine launching the experiment. Set `MDT_MEDIA_CACHE` to use another directory outside the experiment.
 
 PsyNet registers the MP3s as managed assets. Later launches reuse the verified source files and skip copies already in the same asset store. With the default storage, participants load the audio from the experiment's own origin and the application bundle stays small. For a deployed experiment, include the Python package in its runtime environment as well.
 
-For your own experiment, use `media_archive_url=MDT_V4_RELEASE` (imported from `musical_tests.prepare_media`) to use the GitHub pack. Calling `melodic_discrimination_test()` with no media arguments fetches the original clips from Gold-MSI. You can also supply your own archive URL with `examples/` and `item_bank/` at the ZIP root. The same manifest verifies every extracted clip. If you already serve the audio directly to participants, pass `media_dir` with that playback root. For an existing `static/mdt/` directory, this is `media_dir="/static/mdt"`. A cross-origin playback root must allow the experiment's origin in CORS.
+To use the [private GitHub ZIP](https://github.com/cms-cambridge/psynet-musical-ability-tests/releases/tag/mdt-media-v4), launch with `MDT_USE_GITHUB_RELEASE=1 psynet debug local --isolated`. To download missing files this way, install the GitHub CLI and sign in with `gh auth login` using an account that can read the repository. CI can supply `GH_TOKEN` with repository Contents read access. Both sources use the same verified cache.
+
+For your own experiment, pass `media_archive_url=MDT_V4_RELEASE` (imported from `musical_tests.prepare_media`) to select the GitHub pack. You can also pass a ZIP URL with `examples/` and `item_bank/` at the archive root. The same manifest verifies every extracted clip. To serve audio directly to participants from another host, pass its playback root as `media_dir`. For files under `static/mdt/`, use `media_dir="/static/mdt"`. A cross-origin playback root must allow the experiment's origin in CORS.
 
 ## Use MDT in a battery
 
