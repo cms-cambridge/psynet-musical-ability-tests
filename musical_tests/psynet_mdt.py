@@ -1,7 +1,7 @@
 """PsyNet timeline for MDT. Importing the scoring module requires no PsyNet server."""
 
 import csv
-from functools import lru_cache
+from functools import lru_cache, partial
 from importlib.resources import files
 
 from markupsafe import Markup
@@ -10,7 +10,8 @@ from psynet.page import InfoPage
 from psynet.timeline import CodeBlock, Event, Module, PageMaker, join, while_loop
 from psynet.trial.main import Trial
 
-from .mdt import MEDIA, PARAMETERS, item_bank, next_item
+from .mdt import PARAMETERS, item_bank, next_item
+from .prepare_media import managed_media_assets
 from .scoring import METHODS, estimate_all
 
 
@@ -70,11 +71,19 @@ def _history(participant, label):
     )
 
 
-def _training(media, language, num_items, label):
+def _training(media_url, language, num_items, label):
     repeat_key = f"{label}_repeat_training"
 
     def text(n, **kw):
         return _text(language, n, **kw)
+
+    def example(label, file, prompt, choices, answer):
+        return PageMaker(
+            lambda: _audio(
+                label, media_url(f"examples/{file}.mp3"), prompt, choices, answer
+            ),
+            time_estimate=15,
+        )
 
     def practice(file, correct, explanation):
         def feedback(participant):
@@ -86,9 +95,9 @@ def _training(media, language, num_items, label):
             return InfoPage(message, time_estimate=3)
 
         return join(
-            _audio(
+            example(
                 "mdt_practice",
-                f"{media}/examples/{file}.mp3",
+                file,
                 text(13),
                 ["1", "2", "3"],
                 correct,
@@ -103,9 +112,9 @@ def _training(media, language, num_items, label):
             condition=lambda participant: participant.var.get(repeat_key),
             logic=join(
                 InfoPage(text(2), time_estimate=12),
-                _audio(
+                example(
                     "mdt_example",
-                    f"{media}/examples/ex1.mp3",
+                    "ex1",
                     text(3),
                     [str(text(16))],
                     str(text(16)),
@@ -141,11 +150,16 @@ def melodic_discrimination_test(
     take_training=True,
     label="MDT",
     language="en",
-    media_dir=MEDIA,
+    media_dir=None,
+    media_archive_url=None,
     interim_estimator="BM",
     final_estimator="WL",
 ):
-    """Create a timeline module. Use a distinct label for each MDT administration."""
+    """Create a timeline module. Use a distinct label for each MDT administration.
+
+    PsyNet prepares and serves the audio by default. Supply `media_archive_url`
+    to change the download source, or `media_dir` to use an existing playback URL.
+    """
     n_families = len({r["original_melody"] for r in item_bank().values()})
     if type(num_items) is not int or not 1 <= num_items <= n_families:
         raise ValueError(f"num_items must be between 1 and {n_families}")
@@ -153,7 +167,16 @@ def melodic_discrimination_test(
         raise ValueError(f"Select an estimator from {METHODS}")
     if language == "key" or language not in next(iter(_dictionary().values())):
         raise ValueError(f"Unknown MDT language: {language}")
-    media = media_dir.rstrip("/")
+    if media_dir is not None and media_archive_url is not None:
+        raise ValueError("Choose either media_dir or media_archive_url")
+    media_assets = (
+        partial(managed_media_assets, media_archive_url) if media_dir is None else None
+    )
+
+    def media_url(path):
+        if media_dir is not None:
+            return f"{media_dir.rstrip('/')}/{path}"
+        return module.assets[path].url
 
     def define_item(participant):
         trials = _history(participant, label)
@@ -171,7 +194,7 @@ def melodic_discrimination_test(
             "information": abs(row["difficulty"] - theta),
             "interim_estimator": interim_estimator,
             "final_estimator": final_estimator,
-            "url": f"{media}/item_bank/audio_stimuli/{row['file_name']}.mp3",
+            "url": media_url(f"item_bank/audio_stimuli/{row['file_name']}.mp3"),
         }
 
     def score(participant):
@@ -192,9 +215,9 @@ def melodic_discrimination_test(
                 },
             )
 
-    return Module(
+    module = Module(
         label,
-        _training(media, language, num_items, label) if take_training else [],
+        _training(media_url, language, num_items, label) if take_training else [],
         while_loop(
             label=f"{label}_items",
             condition=lambda participant: len(_history(participant, label)) < num_items,
@@ -202,4 +225,6 @@ def melodic_discrimination_test(
             expected_repetitions=num_items,
         ),
         InfoPage(_text(language, 14), time_estimate=3),
+        assets=media_assets,
     )
+    return module

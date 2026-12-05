@@ -63,11 +63,14 @@ In a Python 3.12 PsyNet experiment environment with local PostgreSQL and Redis a
 python -m pip install -r examples/mdt/requirements.txt -c examples/mdt/constraints.txt
 python -m pip install -e .
 cd examples/mdt
-python -m musical_tests.prepare_media static/mdt
-EXP_MAX_SIZE_MB=1250 psynet debug local --isolated
+psynet debug local --isolated
 ```
 
-The preparation command retrieves the original MP3s from the Gold-MSI host. It verifies all 1,923 files against the SHA-256 manifest and can resume. To copy from an existing bank, append `--source /path/to/test-materials`. This accepts both the hosted layout and the historic layout with `examples/` beside `v4/item_bank/`. The local size override accommodates the 1.18 GB stimulus bank. Media are excluded from Git. The example serves them from the experiment origin so browser audio decoding works. Alternatively, pass a `media_dir` URL on a server configured for cross-origin media requests. For a deployed experiment, include the Python package in its runtime environment as well.
+PsyNet prepares the audio as part of launch. On first launch the module fetches the original MP3s from Gold-MSI and verifies all 1,923 files against the bundled SHA-256 manifest. The 1.09 GiB source cache lives at `~/.cache/musical-tests/mdt-v4` on the machine launching the experiment. Set `MDT_MEDIA_CACHE` to use another directory outside the experiment. You can prefill it with `python -m musical_tests.prepare_media "$MDT_MEDIA_CACHE" --source /path/to/test-materials`. This accepts both the hosted layout and the historic layout with `examples/` beside `v4/item_bank/`.
+
+PsyNet registers the MP3s as managed assets. Later launches reuse the verified source files and skip copies already in the same asset store. With the default storage, participants load the audio from the experiment's own origin and the application bundle stays small. For a deployed experiment, include the Python package in its runtime environment as well.
+
+If you host a versioned ZIP, pass `media_archive_url="https://your-host.example/mdt-v4.zip"` to `melodic_discrimination_test()`. Use a URL reachable by the launching machine and put `examples/` and `item_bank/` at the ZIP root. The same manifest verifies every extracted clip. If you already serve the audio directly to participants, pass `media_dir` with that playback root instead. For an existing `static/mdt/` directory, this is `media_dir="/static/mdt"`. A cross-origin playback root must allow the experiment's origin in CORS.
 
 ## Use MDT in a battery
 
@@ -102,7 +105,7 @@ Each row contains discrimination, difficulty, lower asymptote and upper asymptot
 ```sh
 python -m pytest tests
 cd examples/mdt
-EXP_MAX_SIZE_MB=1250 psynet test local
+psynet test local
 ```
 
 The reference data contain synthetic responses. Four complete adaptive histories cover all-correct, all-incorrect, mixed and alternating answers. At each step the tests check that the R-selected ID is among the Python candidates and compare the estimates and errors with catR 3.17. A separate fixture varies all four item parameters. To regenerate the fixtures from the repository root, run `Rscript tests/generate_reference.R` with catR 3.17 installed. Runtime scoring requires only NumPy and SciPy.

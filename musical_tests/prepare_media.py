@@ -3,13 +3,17 @@
 import argparse
 import csv
 import hashlib
+import logging
+import os
 import shutil
 from importlib.resources import files
 from pathlib import Path
-from tempfile import NamedTemporaryFile
+from tempfile import NamedTemporaryFile, TemporaryFile
 from urllib.request import urlopen
+from zipfile import ZipFile
 
 ORIGIN = "https://media.gold-msi.org/test_materials/MDT/v4/"
+logger = logging.getLogger(__name__)
 
 
 def digest(path):
@@ -20,36 +24,78 @@ def digest(path):
     return h.hexdigest()
 
 
-def prepare(destination, source=None):
+def media_manifest():
     with files("musical_tests").joinpath("data/mdt-media.csv").open(newline="") as f:
-        entries = list(csv.DictReader(f))
-    for entry in entries:
-        rel, expected = entry["path"], entry["sha256"]
+        return {row["path"]: row["sha256"] for row in csv.DictReader(f)}
+
+
+def _install(stream, target, expected):
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile(dir=target.parent, delete=False) as temp:
+        staged = Path(temp.name)
+        try:
+            shutil.copyfileobj(stream, temp)
+            temp.flush()
+            if digest(staged) != expected:
+                raise ValueError(f"Source differs from MDT v4: {target.name}")
+            staged.chmod(0o644)
+            staged.replace(target)
+        finally:
+            staged.unlink(missing_ok=True)
+
+
+def prepare(destination, source=None, *, archive_url=None):
+    """Populate a directory with the original recordings, verified by file."""
+    if source is not None and archive_url is not None:
+        raise ValueError("Choose either a local source or an MDT archive URL")
+
+    manifest = media_manifest()
+    missing = {}
+    for rel, expected in manifest.items():
         target = destination / rel
-        if target.exists():
-            if digest(target) != expected:
-                raise ValueError(f"Existing file differs from MDT v4: {target}")
-            continue
-        target.parent.mkdir(parents=True, exist_ok=True)
-        if source is None:
-            stream = urlopen(ORIGIN + rel, timeout=30)
-        else:
-            origin = source / rel
-            if not origin.exists():
-                origin = source / "v4" / rel
-            stream = origin.open("rb")
-        with stream, NamedTemporaryFile(dir=target.parent, delete=False) as temp:
-            staged = Path(temp.name)
-            try:
-                shutil.copyfileobj(stream, temp)
-                temp.flush()
-                if digest(staged) != expected:
-                    raise ValueError(f"Source differs from MDT v4: {rel}")
-                staged.chmod(0o644)
-                staged.replace(target)
-            finally:
-                staged.unlink(missing_ok=True)
-    return len(entries)
+        if not target.exists():
+            missing[rel] = expected
+        elif digest(target) != expected:
+            raise ValueError(f"Existing file differs from MDT v4: {target}")
+    if missing and archive_url:
+        logger.info("Downloading the MDT v4 archive for %d missing clips", len(missing))
+        with TemporaryFile() as download:
+            with urlopen(archive_url, timeout=60) as response:
+                shutil.copyfileobj(response, download)
+            with ZipFile(download) as archive:
+                absent = missing.keys() - set(archive.namelist())
+                if absent:
+                    raise ValueError(f"MDT v4 archive is missing {min(absent)}")
+                for rel, expected in missing.items():
+                    with archive.open(rel) as stream:
+                        _install(stream, destination / rel, expected)
+    else:
+        if missing and source is None:
+            logger.info(
+                "Downloading %d missing MDT v4 clips from Gold-MSI", len(missing)
+            )
+        for rel, expected in missing.items():
+            if source is None:
+                stream = urlopen(ORIGIN + rel, timeout=30)
+            else:
+                origin = source / rel
+                if not origin.exists():
+                    origin = source / "v4" / rel
+                stream = origin.open("rb")
+            with stream:
+                _install(stream, destination / rel, expected)
+    return len(manifest)
+
+
+def managed_media_assets(archive_url=None):
+    """Prepare the shared MDT bank when PsyNet stages the module's assets."""
+    from psynet.asset import asset
+
+    cache = Path(
+        os.environ.get("MDT_MEDIA_CACHE", "~/.cache/musical-tests/mdt-v4")
+    ).expanduser()
+    prepare(cache, archive_url=archive_url)
+    return {rel: asset(cache / rel) for rel in media_manifest()}
 
 
 def main():
