@@ -108,6 +108,8 @@ cd examples/mdt
 psynet test local
 ```
 
+On a fresh machine, launch the MDT example once before running the bot test. Downloading the full bank from Gold-MSI can exceed the bot harness's 60-second startup timeout.
+
 The reference data contain synthetic responses. Four complete adaptive histories cover all-correct, all-incorrect, mixed and alternating answers. At each step the tests check that the R-selected ID is among the Python candidates and compare the estimates and errors with catR 3.17. A separate fixture varies all four item parameters. To regenerate the fixtures from the repository root, run `Rscript tests/generate_reference.R` with catR 3.17 installed. Runtime scoring requires only NumPy and SciPy.
 
 For the three newer ports, `tests/battery_reference.csv` covers 320 scoring steps across 12 full administrations, including the fixed CA-BAT first pair and constrained answer schedules. The independent R generator reads the pinned original source banks. Run the following from the repository root to reproduce the import, fixtures and bot check.

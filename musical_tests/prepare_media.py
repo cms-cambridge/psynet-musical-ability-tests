@@ -6,6 +6,8 @@ import hashlib
 import logging
 import os
 import shutil
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from importlib.resources import files
 from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryFile
@@ -44,6 +46,11 @@ def _install(stream, target, expected):
             staged.unlink(missing_ok=True)
 
 
+def _download_clip(destination, rel, expected):
+    with urlopen(ORIGIN + rel, timeout=30) as stream:
+        _install(stream, destination / rel, expected)
+
+
 def prepare(destination, source=None, *, archive_url=None):
     """Populate a directory with the original recordings, verified by file."""
     if source is not None and archive_url is not None:
@@ -69,20 +76,18 @@ def prepare(destination, source=None, *, archive_url=None):
                 for rel, expected in missing.items():
                     with archive.open(rel) as stream:
                         _install(stream, destination / rel, expected)
-    else:
-        if missing and source is None:
-            logger.info(
-                "Downloading %d missing MDT v4 clips from Gold-MSI", len(missing)
-            )
+    elif missing and source is None:
+        logger.info("Downloading %d missing MDT v4 clips from Gold-MSI", len(missing))
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            download = partial(_download_clip, destination)
+            for _ in pool.map(download, missing.keys(), missing.values()):
+                pass
+    elif source is not None:
         for rel, expected in missing.items():
-            if source is None:
-                stream = urlopen(ORIGIN + rel, timeout=30)
-            else:
-                origin = source / rel
-                if not origin.exists():
-                    origin = source / "v4" / rel
-                stream = origin.open("rb")
-            with stream:
+            origin = source / rel
+            if not origin.exists():
+                origin = source / "v4" / rel
+            with origin.open("rb") as stream:
                 _install(stream, destination / rel, expected)
     return len(manifest)
 

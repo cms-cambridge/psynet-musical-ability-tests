@@ -1,9 +1,32 @@
 import hashlib
+from io import BytesIO
 from zipfile import ZipFile
 
 import pytest
 
 from musical_tests import prepare_media
+
+
+def test_default_download_resumes_with_only_missing_clips(tmp_path, monkeypatch):
+    clips = {"examples/ex1.mp3": b"example", "examples/ex2.mp3": b"practice"}
+    monkeypatch.setattr(
+        prepare_media,
+        "media_manifest",
+        lambda: {
+            path: hashlib.sha256(data).hexdigest() for path, data in clips.items()
+        },
+    )
+    existing = tmp_path / "examples/ex1.mp3"
+    existing.parent.mkdir()
+    existing.write_bytes(clips["examples/ex1.mp3"])
+
+    def open_clip(url, timeout):
+        assert url == prepare_media.ORIGIN + "examples/ex2.mp3"
+        return BytesIO(clips["examples/ex2.mp3"])
+
+    monkeypatch.setattr(prepare_media, "urlopen", open_clip)
+    assert prepare_media.prepare(tmp_path) == 2
+    assert (tmp_path / "examples/ex2.mp3").read_bytes() == clips["examples/ex2.mp3"]
 
 
 def test_archive_preparation_reuses_verified_files(tmp_path, monkeypatch):
