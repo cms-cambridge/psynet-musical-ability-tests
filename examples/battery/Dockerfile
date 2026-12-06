@@ -15,6 +15,7 @@ WORKDIR /experiment
 
 COPY requirements.txt requirements.txt
 COPY *constraints.txt constraints.txt
+COPY wheels/ wheels/
 
 # ``psynet debug ssh --use-local-psynet`` and ``--use-local-dallinger`` stage
 # local-image-pins.txt: the pins without the packages whose local wheels are
@@ -33,9 +34,6 @@ COPY *prepare_docker_image.sh prepare_docker_image.sh
 RUN if test -f prepare_docker_image.sh ; then bash prepare_docker_image.sh ; fi
 
 COPY . /experiment
-
-# Stage this private library with the wheel command in the repository README.
-RUN uv pip install --system /experiment/psynet_musical_ability_tests-*.whl
 
 # ``psynet debug ssh --use-local-psynet`` stages a wheel of the local PsyNet
 # checkout, which replaces the requirements.txt version.

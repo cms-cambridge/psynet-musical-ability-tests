@@ -10,3 +10,4 @@ dist/
 *.log
 .dallinger*
 .ruff_cache/
+/examples/*/wheels/

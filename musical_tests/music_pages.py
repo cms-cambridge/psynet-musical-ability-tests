@@ -8,6 +8,8 @@ from markupsafe import Markup
 from psynet.modular_page import ModularPage, PushButtonControl
 from psynet.timeline import CodeBlock, Event, PageMaker, join, while_loop
 
+from .visit_state import visit_variable
+
 
 @lru_cache(maxsize=3)
 def dictionary(instrument):
@@ -236,13 +238,18 @@ class MusicPages:
                 self.info(16, num_items=length),
             )
 
-        repeat_key = f"{label}_repeat_training"
         return join(
             intro,
-            CodeBlock(lambda participant: participant.var.set(repeat_key, True)),
+            CodeBlock(
+                lambda participant: participant.module_state.var.set(
+                    "repeat_training", True
+                )
+            ),
             while_loop(
                 f"{label}_practice",
-                condition=lambda participant: participant.var.get(repeat_key),
+                condition=lambda participant: visit_variable(
+                    participant, label, "repeat_training"
+                ),
                 logic=join(
                     repeatable,
                     self.choice(
@@ -254,8 +261,8 @@ class MusicPages:
                         bot_answer="continue",
                     ),
                     CodeBlock(
-                        lambda participant: participant.var.set(
-                            repeat_key, participant.answer == "repeat"
+                        lambda participant: participant.module_state.var.set(
+                            "repeat_training", participant.answer == "repeat"
                         )
                     ),
                 ),

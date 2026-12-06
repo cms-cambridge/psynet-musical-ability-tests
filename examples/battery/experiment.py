@@ -35,12 +35,13 @@ class Exp(psynet.experiment.Experiment):
             )
             assert len(trials) == length
             assert len({t.definition["id"] for t in trials}) == length
+            visit = bot.module_states[label][0]
             if family:
                 assert len({t.definition[family] for t in trials}) == length
             else:
                 assert [
                     t.definition["answer"] for t in trials
-                ] == bot.var.PIAT_correct_answers
+                ] == visit.var.correct_answers
             theta = 0.0
             for num, trial in enumerate(trials, start=1):
                 assert trial.definition["num"] == num
@@ -53,6 +54,5 @@ class Exp(psynet.experiment.Experiment):
                 for method in METHODS:
                     assert -4 <= trial.var.estimates[f"ability_{method}"] <= 4
                     assert trial.var.estimates[f"ability_{method}_sem"] > 0
-            assert (
-                bot.var.get(label)["ability"] == trials[-1].var.estimates["ability_WL"]
-            )
+            assert bot.var.get(label) == visit.var.result
+            assert visit.var.result["ability"] == trials[-1].var.estimates["ability_WL"]

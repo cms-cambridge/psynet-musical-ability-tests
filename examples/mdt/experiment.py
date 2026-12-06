@@ -31,4 +31,6 @@ class Exp(psynet.experiment.Experiment):
             for method in METHODS:
                 assert -4 <= trial.var.estimates[f"ability_{method}"] <= 4
                 assert trial.var.estimates[f"ability_{method}_sem"] > 0
-        assert bot.var.MDT["ability"] == trials[-1].var.estimates["ability_WL"]
+        result = bot.module_states["MDT"][0].var.result
+        assert bot.var.MDT == result
+        assert result["ability"] == trials[-1].var.estimates["ability_WL"]

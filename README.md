@@ -1,6 +1,11 @@
 # PsyNet musical ability tests
 
+> [!WARNING]
+> **Work in progress.** The ports and their interfaces are still being validated. Check the participant experience, scoring and exported data in your own pilot before collecting study data.
+
 This package provides four reusable PsyNet timeline modules. Each uses its original calibrated item bank, instructions, worked examples and repeatable practice with feedback. The default language is English.
+
+**LLM use.** OpenAI Codex, using GPT‑6.2 Astra and GPT‑6.2 Sol, assisted with implementation and testing.
 
 | Instrument | Bank | Default scored trials | Participant task |
 | --- | ---: | ---: | --- |
@@ -9,18 +14,30 @@ This package provides four reusable PsyNet timeline modules. Each uses its origi
 | Computerised Adaptive Beat Alignment Test (CA-BAT) | 10,000 | 25 | Pick the clip with the beeps on the beat. |
 | Pitch Imagery Arrow Task (PIAT) | 3,600 | 25 | Follow the arrows and judge whether the probe matches the imagined pitch. |
 
-For a new port or a change to an experiment, start with the [contributor and agent instructions](AGENTS.md). They link to the PsyNet skills for the version this project uses.
+## Try an example
+
+Install [PsyNet's workstation prerequisites](https://psynetdev.gitlab.io/PsyNet/install.html), then run the following from the repository root. Set `example=mdt` to try the Melodic Discrimination Test or `example=battery` to run MPT, CA-BAT and PIAT in sequence.
+
+```sh
+example=mdt
+uv build --wheel --out-dir "examples/$example/wheels"
+cd "examples/$example"
+uv venv --python 3.12
+source .venv/bin/activate
+uv pip install psynet
+psynet setup
+psynet debug local --isolated
+```
+
+Open the participant link printed after `Ready.` The battery streams its clips from Gold-MSI. **MDT's first launch downloads 1.09 GiB of audio** and shows how many of the missing clips it has verified. Allow several minutes on a new machine. Later launches reuse the cache.
+
+### Deploy an example
+
+Run the [standard PsyNet deployment commands](https://psynetdev.gitlab.io/PsyNet/deploy/running_a_study.html) from the example directory after setup. Use `psynet debug local --docker` to check the deployment image locally. Both the local environment and the image install the staged wheel and its locked dependencies from `constraints.txt`. If PsyNet reports the generated wheel as an uncommitted deployment file, check that the path is the wheel you just built before proceeding.
 
 ## Run MPT, CA-BAT and PIAT
 
-The [battery example](examples/battery/experiment.py) runs the three modules in sequence. With Python 3.12, PostgreSQL and Redis available, run this from the checkout.
-
-```sh
-python -m pip install -r examples/battery/requirements.txt -c examples/battery/constraints.txt
-python -m pip install -e .
-cd examples/battery
-psynet debug local --isolated
-```
+The [battery example](examples/battery/experiment.py) shows the three modules together.
 
 To use an individual test or choose the order, import its factory into your experiment.
 
@@ -37,11 +54,11 @@ timeline = Timeline(
 )
 ```
 
-All three accept `num_items`, `take_training`, `label`, `language`, `media_dir`, `interim_estimator` and `final_estimator`. Give each administration a unique label. During scored trials the default interim estimator is BM and the final estimator is WL. ML, BM, EAP and WL can each be used at either stage. Selection uses the original nearest-difficulty rule (`bOpt`) with uniform draws among tied eligible items. These modules implement the standard-normal prior used by the published configurations.
+All three accept `num_items`, `take_training`, `label`, `language`, `media_dir`, `interim_estimator` and `final_estimator`. Give each module instance a unique label. During scored trials the default interim estimator is BM and the final estimator is WL. ML, BM, EAP and WL can each be used at either stage. Selection uses the original nearest-difficulty rule (`bOpt`) with uniform draws among tied eligible items. These modules implement the standard-normal prior used by the published configurations.
 
 - **MPT** uses difficulty including the song effects and presents each song at most once. Set `constrain_answers=True` to draw the required answer position independently for each trial before the test starts. Languages are `de`, `en`, `fr`, `da`, `ru`, `nl`, `it`, `es`, `de_f`, `lv` and `pt`.
 - **CA-BAT** uses the bank difficulty excluding track effects and presents each track at most once. It also accepts `constrain_answers=True`. Set `fix_first_item=True` to restrict the first draw to the original pair of items 23 and 24. Both options default to false. Its default result label is `BAT`. Languages are `de`, `en`, `fr`, `ru`, `es`, `nl`, `it`, `lv` and `pt`.
-- **PIAT** independently draws the required match/no-match key for each trial with replacement and excludes previously administered items. The participant variable `<label>_correct_answers` stores the plan. Scored answers use `"1"` for Match and `"0"` for No match. Languages are `en`, `de`, `tr`, `it` and `lv`.
+- **PIAT** independently draws the required match/no-match key for each trial with replacement and excludes items already used in the current administration. The module visit stores the plan as `correct_answers`. Scored answers use `"1"` for Match and `"0"` for No match. Languages are `en`, `de`, `tr`, `it` and `lv`.
 
 MPT and CA-BAT lengths must fit the available songs or tracks. PIAT accepts up to 1,800 trials, the number of unique items available for either answer key. This ensures even an all-match or all-no-match schedule can run to completion. Each scored trial stores the required key and the key of the selected item.
 
@@ -53,24 +70,15 @@ The default media roots are the original Gold-MSI hosts. The browser attempts pl
 | CA-BAT | `practice-items/*.mp3` | `audio/*.mp3` |
 | PIAT | MP4s at the root | MP4s at the root |
 
-The battery streams its clips and requires no media download step. When building its deployment image, first run `python -m pip wheel --no-deps . --wheel-dir examples/battery` from the repository root. The example image installs that wheel, including the calibration banks and translations.
-
 ## Run the MDT example locally
 
-In a Python 3.12 PsyNet experiment environment with local PostgreSQL and Redis available, run the following from this checkout. The example pins the PsyNet revision used for the bot test.
-
-```sh
-python -m pip install -r examples/mdt/requirements.txt -c examples/mdt/constraints.txt
-python -m pip install -e .
-cd examples/mdt
-psynet debug local --isolated
-```
+Choose `example=mdt` in the [quickstart](#try-an-example).
 
 PsyNet prepares the audio as part of launch. The example downloads missing clips from Gold-MSI over HTTPS and verifies all 1,923 recordings against the bundled SHA-256 manifest. The 1.09 GiB source cache lives at `~/.cache/musical-tests/mdt-v4` on the machine launching the experiment. Set `MDT_MEDIA_CACHE` to use another directory outside the experiment.
 
-PsyNet registers the MP3s as managed assets. Later launches reuse the verified source files and skip copies already in the same asset store. With the default storage, participants load the audio from the experiment's own origin and the application bundle stays small. For a deployed experiment, include the Python package in its runtime environment as well.
+PsyNet registers the MP3s as managed assets. Later launches reuse the verified source files and skip copies already in the same asset store. With the default storage, participants load the audio from the experiment's own origin and the application bundle stays small.
 
-To use the [private GitHub ZIP](https://github.com/cms-cambridge/psynet-musical-ability-tests/releases/tag/mdt-media-v4), launch with `MDT_USE_GITHUB_RELEASE=1 psynet debug local --isolated`. To download missing files this way, install the GitHub CLI and sign in with `gh auth login` using an account that can read the repository. CI can supply `GH_TOKEN` with repository Contents read access. Both sources use the same verified cache.
+To use the [MDT v4 GitHub ZIP](https://github.com/cms-cambridge/psynet-musical-ability-tests/releases/tag/mdt-media-v4), launch with `MDT_USE_GITHUB_RELEASE=1 psynet debug local --isolated`. Both sources use the same verified cache. If you use an archive from a private GitHub repository, authenticate GitHub CLI on the machine launching the experiment.
 
 For your own experiment, pass `media_archive_url=MDT_V4_RELEASE` (imported from `musical_tests.prepare_media`) to select the GitHub pack. You can also pass a ZIP URL with `examples/` and `item_bank/` at the archive root. The same manifest verifies every extracted clip. To serve audio directly to participants from another host, pass its playback root as `media_dir`. For files under `static/mdt/`, use `media_dir="/static/mdt"`. A cross-origin playback root must allow the experiment's origin in CORS.
 
@@ -83,11 +91,13 @@ from musical_tests.psynet_mdt import melodic_discrimination_test
 timeline = Timeline(melodic_discrimination_test())
 ```
 
-The default interim estimator is BM. The default final estimator is WL. Set `interim_estimator` and `final_estimator` independently to ML, BM, EAP or WL. Other arguments include `num_items`, `take_training`, `language`, `label` and `media_dir`. Use a unique label for each administration. The first draw uses the original first-item pool. Subsequent draws exclude previously heard melody families. Exact ties under the nearest-difficulty rule are sampled uniformly. A requested length must fit the available families.
+The default interim estimator is BM. The default final estimator is WL. Set `interim_estimator` and `final_estimator` independently to ML, BM, EAP or WL. Other arguments include `num_items`, `take_training`, `language`, `label` and `media_dir`. Give each module instance a unique label. The first draw uses the original first-item pool. Subsequent draws exclude melody families heard in the current administration. Exact ties under the nearest-difficulty rule are sampled uniformly. A requested length must fit the available families.
 
-Scored PsyNet trials retain the item ID, calibrated parameters, source melody, answer key, stimulus path, participant answer and binary score. The trial's `var.estimates` contains each `ability_METHOD` and `ability_METHOD_sem`. The participant variable named by the label (default `MDT`) contains the chosen final ability, SEM, estimator and actual length.
+Scored PsyNet trials retain the item ID, calibrated parameters, source melody, answer key, stimulus path, participant answer and binary score. The trial's `var.estimates` contains each `ability_METHOD` and `ability_METHOD_sem`.
 
-For the other three instruments, `MusicTrial.definition` also holds the original full bank row, selection ability, stimulus URL and required answer (if constrained). Each completed scored trial has the participant answer, binary score and all four estimates in `trial.var.estimates`. The participant variable named by the module label has the same final-score fields as MDT.
+For the other three instruments, `MusicTrial.definition` also holds the original full bank row, selection ability, stimulus URL and required answer (if constrained). Each completed scored trial has the participant answer, binary score and all four estimates in `trial.var.estimates`.
+
+Each visit to a musical test starts a new administration. Its module state stores the final ability, SEM, estimator and trial count in `var.result`. The participant variable named by the module label (for example, `participant.var.MDT`) holds the latest completed result. After `psynet export local`, use the `module_state` table and its `run_index` to distinguish repeat visits. Read constrained answer plans from the visit's `correct_answers` variable. Older exports recorded them as participant variables named `<label>_correct_answers`.
 
 ## Score existing responses
 
@@ -104,10 +114,11 @@ Each row contains discrimination, difficulty, lower asymptote and upper asymptot
 
 ## Verify
 
+For code changes, start with the [contributor and agent instructions](AGENTS.md). They link to the PsyNet skills for the version used here. Rebuild the wheel after changing the library, then rerun `psynet setup` in the example. When changing the package version, update the wheel filename in each example's `requirements.txt` and regenerate both lockfiles with `psynet generate-constraints`. Run these checks from the repository root with the example's environment active.
+
 ```sh
 python -m pytest tests
-cd examples/mdt
-psynet test local
+(cd examples/mdt && psynet test local)
 ```
 
 On a fresh machine, launch the MDT example once before running the bot test. Downloading the full bank can exceed the bot harness's 60-second startup timeout.
@@ -127,7 +138,7 @@ To exercise real playback, start the battery with `psynet debug local --isolated
 
 ## Instruments and sources
 
-When reporting results, cite the original instrument and record the port revision. The calibration banks and translations retain the original MIT notice in `musical_tests/data/LICENSE.md`.
+When reporting results, cite the original instrument and record the port revision. The Python code is available under the [MIT licence](LICENSE). The calibration banks and translations retain their [original MIT notice](musical_tests/data/LICENSE.md).
 
 | Instrument | Source used for the port | Research paper |
 | --- | --- | --- |
