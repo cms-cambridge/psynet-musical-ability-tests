@@ -3,3 +3,5 @@ title = Melodic Discrimination Test
 description = Listen to three versions of a melody and choose the odd one out.
 recruiter = generic
 auto_recruit = false
+locale = en
+supported_locales = ["en", "de", "es", "fr", "it", "lv", "pt", "ru"]

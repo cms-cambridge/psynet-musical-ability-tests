@@ -16,4 +16,9 @@ include = ["musical_tests*"]
 namespaces = false
 
 [tool.setuptools.package-data]
-musical_tests = ["data/*.csv", "data/LICENSE.md"]
+musical_tests = [
+    "data/*.csv",
+    "data/LICENSE.md",
+    "locales/*.pot",
+    "locales/*/LC_MESSAGES/*.po",
+]
