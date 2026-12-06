@@ -116,7 +116,7 @@ def prepare(destination, source=None, *, archive_url=None):
             raise ValueError(f"Existing file differs from MDT v4: {target}")
     if missing and archive_url:
         print(
-            f"Downloading the MDT v4 archive for {len(missing):,} missing clips…",
+            f"Downloading the MDT v4 archive ({len(missing):,} to verify)…",
             file=sys.stderr,
             flush=True,
         )
@@ -131,14 +131,14 @@ def prepare(destination, source=None, *, archive_url=None):
                     with archive.open(rel) as stream:
                         _install(stream, destination / rel, expected)
         print(
-            f"Verified {len(missing):,} MDT clips from the archive.",
+            "Verified the missing MDT audio from the archive.",
             file=sys.stderr,
             flush=True,
         )
     elif missing and source is None:
         total = len(missing)
         print(
-            f"Downloading {total:,} MDT clips from Gold-MSI…",
+            f"Downloading MDT audio from Gold-MSI ({total:,} remaining)…",
             file=sys.stderr,
             flush=True,
         )

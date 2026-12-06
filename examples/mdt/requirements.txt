@@ -1,2 +1,2 @@
 psynet[experiment] @ git+https://gitlab.com/PsyNetDev/PsyNet.git@7a53b1292ca709f9ad9647645e9cfbdf322e6adc
-./wheels/psynet_musical_ability_tests-0.2.0-py3-none-any.whl
+psynet-musical-ability-tests @ file:./wheels/psynet_musical_ability_tests-0.2.0-py3-none-any.whl
