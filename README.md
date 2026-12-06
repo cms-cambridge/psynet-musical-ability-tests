@@ -20,7 +20,6 @@ Install [PsyNet's workstation prerequisites](https://psynetdev.gitlab.io/PsyNet/
 
 ```sh
 example=mdt
-uv build --wheel --out-dir "examples/$example/wheels"
 cd "examples/$example"
 uv venv --python 3.12
 source .venv/bin/activate
@@ -33,7 +32,7 @@ Open the participant link printed after `Ready.` The battery streams its clips f
 
 ### Deploy an example
 
-Run the [standard PsyNet deployment commands](https://psynetdev.gitlab.io/PsyNet/deploy/running_a_study.html) from the example directory after setup. Use `psynet debug local --docker` to check the deployment image locally. Both the local environment and the image install the staged wheel and its locked dependencies from `constraints.txt`. If PsyNet reports the generated wheel as an uncommitted deployment file, check that the path is the wheel you just built before proceeding.
+Run the [standard PsyNet deployment commands](https://psynetdev.gitlab.io/PsyNet/deploy/running_a_study.html) from the example directory after setup. Use `psynet debug local --docker` to check the deployment image locally. Both the local environment and the image install the same GitHub revision of the library and the dependencies pinned in `constraints.txt`.
 
 ## Run MPT, CA-BAT and PIAT
 
@@ -114,7 +113,7 @@ Each row contains discrimination, difficulty, lower asymptote and upper asymptot
 
 ## Verify
 
-For code changes, start with the [contributor and agent instructions](AGENTS.md). They link to the PsyNet skills for the version used here. Rebuild the wheel after changing the library, then rerun `psynet setup` in the example. When changing the package version, update the wheel filename in each example's `requirements.txt` and regenerate both lockfiles with `psynet generate-constraints`. Run these checks from the repository root with the example's environment active.
+For code changes, start with the [contributor and agent instructions](AGENTS.md). They link to the PsyNet skills for the version used here. When updating the version of the library used by the examples, pin both examples to the same Git commit in `requirements.txt` and regenerate their lockfiles with `psynet generate-constraints`. Run these checks from the repository root with the example's environment active.
 
 ```sh
 python -m pytest tests

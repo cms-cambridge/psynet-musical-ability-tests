@@ -15,6 +15,7 @@ paths = [
     "local_only",
     "snapshots",
     "static/assets",
+    "wheels",
 ]
 # Basenames skipped in every directory.
 names = [
