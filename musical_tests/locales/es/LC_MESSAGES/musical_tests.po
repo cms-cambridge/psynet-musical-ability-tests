@@ -1,0 +1,75 @@
+# Original psychTestR MDT translations. See musical_tests/data/LICENSE.md.
+msgid ""
+msgstr ""
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, python-brace-format
+msgid ""
+"Question <strong>{NUM_QUESTION}</strong> out of "
+"<strong>{TEST_LENGTH}</strong>"
+msgstr ""
+"Pregunta <strong>{NUM_QUESTION}</strong> de <strong>{TEST_LENGTH}</strong>"
+
+msgid "Which melody was the odd one out?"
+msgstr "¿Qué melodía era el intruso?"
+
+msgid "Next"
+msgstr "Continuar"
+
+msgid "<strong>Correct!</strong>"
+msgstr "¡Correcto!"
+
+msgid "<strong>Incorrect.</strong>"
+msgstr "<strong>Incorrecto</strong>"
+
+msgid ""
+"<p>For each question of this test, you will hear three versions of the same tune.</p>\n"
+"<p>Each version will be at a <strong>different pitch</strong>, essentially the same tune but played one step higher each time.</p>\n"
+"<p>One of these three versions will be an <strong>odd one out</strong> – one of its notes will have been changed.</p>\n"
+"<p>Your task is to identify which one was the odd one out.</p>\n"
+msgstr ""
+"<p>Para cada pregunta de esta prueba, escucharás tres versiones de la misma melodía.</p>\n"
+"<p>Cada versión se reproducirá en un <strong>tono diferente</strong>, la melodía es esencialmente la misma pero se reproduce un tono cada vez más alto.</p>\n"
+"<p>Una de estas tres versiones será <strong>el intruso</strong> - una de sus notas ha sido cambiada.</p>\n"
+"<p>Tu tarea es identificar cuál es el intruso.</p>\n"
+
+msgid "In this example, the second melody is the odd one out."
+msgstr "En este ejemplo, la segunda melodía es el intruso."
+
+msgid ""
+"<p>Now you will try a couple of practice questions yourself.</p>\n"
+"<p>You won’t have heard any of these melodies before.</p>\n"
+msgstr ""
+"<p>Ahora practicarás con un par de preguntas de prueba por tu cuenta.</p>\n"
+"<p>Nunca habrás escuchado ninguna de estas melodías antes.</p>\n"
+
+msgid "The third melody was the odd one out."
+msgstr "La tercera melodía era el intruso."
+
+msgid "The first melody was the odd one out."
+msgstr "La primera melodía era el intruso."
+
+msgid ""
+"Do you want to go back to see the instructions and practice questions again?"
+msgstr ""
+"¿Quieres volver atrás a ver las instrucciones y practicar con las preguntas?"
+
+msgid "Yes, go back"
+msgstr "Sì, vuelve atrás"
+
+msgid "No, I’m ready to continue"
+msgstr "No, estoy listo/a para continuar"
+
+#, python-brace-format
+msgid ""
+"<p>You are about to start the main test, where you will answer {TEST_LENGTH} questions similar to the ones that you’ve just tried.</p>\n"
+"<p>Don’t worry if you find some questions difficult - if you really don’t know the answer, just give your best guess.</p>\n"
+msgstr ""
+"<p>Vamos a comenzar la prueba principal, en la que responderás {TEST_LENGTH} preguntas similares a las que acabas de realizar.</p>\n"
+"<p>No te preocupes si algunas de ellas parecen difíciles; si realmente no conoces la respuesta, haz tu mejor intento.</p>\n"
+
+msgid "You finished the test!"
+msgstr "¡Has terminado la prueba!"

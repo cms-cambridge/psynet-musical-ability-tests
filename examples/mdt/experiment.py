@@ -2,14 +2,17 @@ import os
 
 import psynet.experiment
 from psynet.timeline import Timeline
+from psynet.utils import get_translator
 
 from musical_tests.prepare_media import MDT_V4_RELEASE
 from musical_tests.psynet_mdt import MDTTrial, melodic_discrimination_test
 from musical_tests.scoring import METHODS
 
+_ = get_translator()
+
 
 class Exp(psynet.experiment.Experiment):
-    label = "Melodic Discrimination Test"
+    label = _("Melodic Discrimination Test")
     browser_capabilities = {"audio_playback"}
     timeline = Timeline(
         melodic_discrimination_test(

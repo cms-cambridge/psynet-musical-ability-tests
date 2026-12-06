@@ -1,0 +1,74 @@
+# Original psychTestR MDT translations. See musical_tests/data/LICENSE.md.
+msgid ""
+msgstr ""
+"Language: pt\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, python-brace-format
+msgid ""
+"Question <strong>{NUM_QUESTION}</strong> out of "
+"<strong>{TEST_LENGTH}</strong>"
+msgstr ""
+"Pergunta <strong>{NUM_QUESTION}</strong> de <strong>{TEST_LENGTH}</strong>"
+
+msgid "Which melody was the odd one out?"
+msgstr "Qual das melodias é o intruso?"
+
+msgid "Next"
+msgstr "Seguinte"
+
+msgid "<strong>Correct!</strong>"
+msgstr "<strong>Correto!</strong>"
+
+msgid "<strong>Incorrect.</strong>"
+msgstr "<strong>Incorreto.</strong>"
+
+msgid ""
+"<p>For each question of this test, you will hear three versions of the same tune.</p>\n"
+"<p>Each version will be at a <strong>different pitch</strong>, essentially the same tune but played one step higher each time.</p>\n"
+"<p>One of these three versions will be an <strong>odd one out</strong> – one of its notes will have been changed.</p>\n"
+"<p>Your task is to identify which one was the odd one out.</p>\n"
+msgstr ""
+"<p>Em cada questão deste teste, ouvirá três versões da mesma melodia.</p>\n"
+"<p>Cada versão vai estar num <strong>tom diferente</strong>, será essencialmente a mesma melodia, mas tocada num tom cada vez mais agudo.</p>\n"
+"<p>Uma das três versões será “o intruso”, ou seja, terá uma das notas alterada.</p>\n"
+"<p>A sua tarefa é identificar qual é o intruso.</p>\n"
+
+msgid "In this example, the second melody is the odd one out."
+msgstr "Neste exemplo, a segunda melodia é o intruso."
+
+msgid ""
+"<p>Now you will try a couple of practice questions yourself.</p>\n"
+"<p>You won’t have heard any of these melodies before.</p>\n"
+msgstr ""
+"<p>Agora, vai praticar com alguns exemplos.</p>\n"
+"<p>Nunca ouviu nenhuma destas melodias antes.</p>\n"
+
+msgid "The third melody was the odd one out."
+msgstr "A terceira melodia era o intruso."
+
+msgid "The first melody was the odd one out."
+msgstr "A primeira melodia era o intruso."
+
+msgid ""
+"Do you want to go back to see the instructions and practice questions again?"
+msgstr "Precisa de voltar atrás e ver as instruções e os exemplos outra vez?"
+
+msgid "Yes, go back"
+msgstr "Sim, voltar atrás."
+
+msgid "No, I’m ready to continue"
+msgstr "Não, estou pronto para continuar."
+
+#, python-brace-format
+msgid ""
+"<p>You are about to start the main test, where you will answer {TEST_LENGTH} questions similar to the ones that you’ve just tried.</p>\n"
+"<p>Don’t worry if you find some questions difficult - if you really don’t know the answer, just give your best guess.</p>\n"
+msgstr ""
+"<p>Vai agora começar o teste, onde vai responder a perguntas semelhantes às que praticou.</p>\n"
+"<p>Não se preocupe se algumas lhe parecerem difíceis - se não souber a resposta, dê o seu melhor palpite.</p>\n"
+
+msgid "You finished the test!"
+msgstr "Terminou o teste!"

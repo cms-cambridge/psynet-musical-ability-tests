@@ -1,0 +1,10 @@
+# Title of the MDT example experiment.
+msgid ""
+msgstr ""
+"Language: lv\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Melodic Discrimination Test"
+msgstr "Melodijas atšķiršanas tests"

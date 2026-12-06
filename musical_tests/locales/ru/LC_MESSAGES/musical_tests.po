@@ -1,0 +1,73 @@
+# Original psychTestR MDT translations. See musical_tests/data/LICENSE.md.
+msgid ""
+msgstr ""
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, python-brace-format
+msgid ""
+"Question <strong>{NUM_QUESTION}</strong> out of "
+"<strong>{TEST_LENGTH}</strong>"
+msgstr "Задание {NUM_QUESTION} из {TEST_LENGTH}"
+
+msgid "Which melody was the odd one out?"
+msgstr "Какая из мелодий была лишней?"
+
+msgid "Next"
+msgstr "Продолжить"
+
+msgid "<strong>Correct!</strong>"
+msgstr "<strong>Верно!</strong>"
+
+msgid "<strong>Incorrect.</strong>"
+msgstr "<strong>Неверно.</strong>"
+
+msgid ""
+"<p>For each question of this test, you will hear three versions of the same tune.</p>\n"
+"<p>Each version will be at a <strong>different pitch</strong>, essentially the same tune but played one step higher each time.</p>\n"
+"<p>One of these three versions will be an <strong>odd one out</strong> – one of its notes will have been changed.</p>\n"
+"<p>Your task is to identify which one was the odd one out.</p>\n"
+msgstr ""
+"<p>В каждом задании теста вы услышите три версии одной и той же мелодии.</p>\n"
+"<p>Версии будут различаться по высоте тона, каждая последующая мелодия на тон выше предыдущей.</p>\n"
+"<p>Однако одна из мелодий лишняя, так как в ней заменена одна из нот.</p>\n"
+"<p>Ваша задача - определить, какая из мелодий лишняя.</p>\n"
+
+msgid "In this example, the second melody is the odd one out."
+msgstr "В этом примере вторая мелодия лишняя."
+
+msgid ""
+"<p>Now you will try a couple of practice questions yourself.</p>\n"
+"<p>You won’t have heard any of these melodies before.</p>\n"
+msgstr ""
+"<p>Теперь попробуйте выполнить несколько примеров самостоятельно.</p>\n"
+"<p>Эти мелодии вам еще не знакомы.</p>\n"
+
+msgid "The third melody was the odd one out."
+msgstr "Третья мелодия лишняя"
+
+msgid "The first melody was the odd one out."
+msgstr "Первая мелодия была лишней"
+
+msgid ""
+"Do you want to go back to see the instructions and practice questions again?"
+msgstr "Хотите вернуться к инструкции и попробовать ещё раз ?"
+
+msgid "Yes, go back"
+msgstr "Да, хочу вернуться"
+
+msgid "No, I’m ready to continue"
+msgstr "Нет, я готов(а) начать основной тест"
+
+#, python-brace-format
+msgid ""
+"<p>You are about to start the main test, where you will answer {TEST_LENGTH} questions similar to the ones that you’ve just tried.</p>\n"
+"<p>Don’t worry if you find some questions difficult - if you really don’t know the answer, just give your best guess.</p>\n"
+msgstr ""
+"<p>Сейчас начнется тест, во время которого вам будет представлено  {TEST_LENGTH} заданий, похожих на предыдущие.</p>\n"
+"<p>Не переживайте, если некоторые из них покажутся вам очень сложными. Если вы не уверены, какой ответ верный, попробуйте угадать!</p>\n"
+
+msgid "You finished the test!"
+msgstr "Вы завершили тест на запоминание мелодий!"

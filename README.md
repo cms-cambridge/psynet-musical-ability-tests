@@ -90,7 +90,17 @@ from musical_tests.psynet_mdt import melodic_discrimination_test
 timeline = Timeline(melodic_discrimination_test())
 ```
 
-The default interim estimator is BM. The default final estimator is WL. Set `interim_estimator` and `final_estimator` independently to ML, BM, EAP or WL. Other arguments include `num_items`, `take_training`, `language`, `label` and `media_dir`. Give each module instance a unique label. The first draw uses the original first-item pool. Subsequent draws exclude melody families heard in the current administration. Exact ties under the nearest-difficulty rule are sampled uniformly. A requested length must fit the available families.
+The default interim estimator is BM. The default final estimator is WL. Set `interim_estimator` and `final_estimator` independently to ML, BM, EAP or WL. Other arguments include `num_items`, `take_training`, `label` and `media_dir`. Give each module instance a unique label. The first draw uses the original first-item pool. Subsequent draws exclude melody families heard in the current administration. Exact ties under the nearest-difficulty rule are sampled uniformly. A requested length must fit the available families.
+
+### Run MDT in another language
+
+Set `locale` in [the example's config.txt](examples/mdt/config.txt) to `de`, `es`, `fr`, `it`, `lv`, `pt` or `ru`, then launch as usual. PsyNet uses one locale per deployment. MDT uses the deployed locale when it has a translation and falls back to English otherwise. When embedding MDT in another experiment, `melodic_discrimination_test(language="de_f")` selects the original formal German text while PsyNet's controls follow the deployment locale. The optional `language` argument also accepts any of the standard MDT locales, including `en`.
+
+MDT ships its original translations as [PsyNet gettext catalogs](musical_tests/locales). The example's own catalogs translate its title. Edit the corresponding package `.po` file to revise the test text. To refresh the package template after changing the English text, run this from the repository root with the MDT environment active and GNU gettext installed.
+
+```sh
+python -c 'from psynet.translation.utils import create_pot; create_pot("musical_tests/psynet_mdt.py", "musical_tests/locales/musical_tests.pot")'
+```
 
 Scored PsyNet trials retain the item ID, calibrated parameters, source melody, answer key, stimulus path, participant answer and binary score. The trial's `var.estimates` contains each `ability_METHOD` and `ability_METHOD_sem`.
 

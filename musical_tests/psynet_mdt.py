@@ -1,14 +1,16 @@
 """PsyNet timeline for MDT. Importing the scoring module requires no PsyNet server."""
 
-import csv
 from functools import lru_cache, partial
 from importlib.resources import files
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from markupsafe import Markup
 from psynet.modular_page import AudioPrompt, ModularPage, PushButtonControl
 from psynet.page import InfoPage
 from psynet.timeline import CodeBlock, Event, Module, PageMaker, join, while_loop
 from psynet.trial.main import Trial
+from psynet.utils import get_locale, get_translator, null_translator
 
 from .mdt import PARAMETERS, item_bank, next_item
 from .prepare_media import managed_media_assets
@@ -16,18 +18,26 @@ from .scoring import METHODS, estimate_all
 from .visit_state import completed_trials, save_result, visit_variable
 
 
-@lru_cache(maxsize=1)
-def _dictionary():
-    with files("musical_tests").joinpath("data/mdt-text.csv").open(newline="") as f:
-        return {r["key"]: r for r in csv.DictReader(f)}
+MDT_LANGUAGES = frozenset({"de", "de_f", "en", "es", "fr", "it", "lv", "pt", "ru"})
 
 
-def _text(language, number, suffix="I_0001", **values):
-    row = _dictionary()[f"AMDI_{number:04d}_{suffix}_1"]
-    text = row[language] or row["en"]
-    for key, value in values.items():
-        text = text.replace("{{" + key + "}}", str(value))
-    return Markup(text)
+@lru_cache(maxsize=len(MDT_LANGUAGES))
+def _mdt_translator(language):
+    if language == "en":
+        return null_translator
+
+    # PsyNet compiles the catalog beside the PO file. An installed package
+    # may be read-only, so compile in a temporary directory and cache the
+    # translator, which keeps the loaded catalog in memory.
+    catalog = Path(language, "LC_MESSAGES", "musical_tests.po")
+    source = files("musical_tests").joinpath("locales", *catalog.parts)
+    with TemporaryDirectory(prefix="psynet-mdt-") as directory:
+        target = Path(directory) / catalog
+        target.parent.mkdir(parents=True)
+        target.write_bytes(source.read_bytes())
+        return get_translator(
+            locale=language, namespace="musical_tests", locales_dir=directory
+        )
 
 
 def _audio(label, url, prompt, choices, bot_answer):
@@ -48,10 +58,14 @@ class MDTTrial(Trial):
 
     def show_trial(self, experiment, participant):
         d = self.definition
-        progress = _text(
-            d["language"], 11, num_question=d["num"], test_length=d["length"]
-        )
-        prompt = progress + Markup("<br>") + _text(d["language"], 13)
+        _ = _mdt_translator(d["language"])
+        progress = Markup(
+            _(
+                "Question <strong>{NUM_QUESTION}</strong> "
+                "out of <strong>{TEST_LENGTH}</strong>"
+            )
+        ).format(NUM_QUESTION=d["num"], TEST_LENGTH=d["length"])
+        prompt = progress + Markup("<br>") + _("Which melody was the odd one out?")
         return _audio("mdt_trial", d["url"], prompt, ["1", "2", "3"], "1")
 
     def score_answer(self, answer, definition):
@@ -59,8 +73,8 @@ class MDTTrial(Trial):
 
 
 def _training(media_url, language, num_items, label):
-    def text(n, **kw):
-        return _text(language, n, **kw)
+    _ = _mdt_translator(language)
+    next_button = _("Next")
 
     def example(label, file, prompt, choices, answer):
         return PageMaker(
@@ -73,9 +87,9 @@ def _training(media_url, language, num_items, label):
     def practice(file, correct, explanation):
         def feedback(participant):
             message = (
-                text(6)
+                Markup(_("<strong>Correct!</strong>"))
                 if participant.answer == correct
-                else (text(10) + Markup(" ") + text(explanation))
+                else Markup(_("<strong>Incorrect.</strong>")) + " " + explanation
             )
             return InfoPage(message, time_estimate=3)
 
@@ -83,7 +97,7 @@ def _training(media_url, language, num_items, label):
             example(
                 "mdt_practice",
                 file,
-                text(13),
+                _("Which melody was the odd one out?"),
                 ["1", "2", "3"],
                 correct,
             ),
@@ -102,23 +116,47 @@ def _training(media_url, language, num_items, label):
                 participant, label, "repeat_training"
             ),
             logic=join(
-                InfoPage(text(2), time_estimate=12),
+                InfoPage(
+                    Markup(
+                        _(
+                            "<p>For each question of this test, you will hear "
+                            "three versions of the same tune.</p>\n"
+                            "<p>Each version will be at a <strong>different pitch</strong>, "
+                            "essentially the same tune but played one step higher each time.</p>\n"
+                            "<p>One of these three versions will be an <strong>odd one out</strong> "
+                            "– one of its notes will have been changed.</p>\n"
+                            "<p>Your task is to identify which one was the odd one out.</p>\n"
+                        )
+                    ),
+                    time_estimate=12,
+                ),
                 example(
                     "mdt_example",
                     "ex1",
-                    text(3),
-                    [str(text(16))],
-                    str(text(16)),
+                    _("In this example, the second melody is the odd one out."),
+                    [next_button],
+                    next_button,
                 ),
-                InfoPage(text(4), time_estimate=3),
-                practice("ex2", "3", 12),
-                practice("ex3", "1", 7),
+                InfoPage(
+                    Markup(
+                        _(
+                            "<p>Now you will try a couple of practice questions yourself.</p>\n"
+                            "<p>You won’t have heard any of these melodies before.</p>\n"
+                        )
+                    ),
+                    time_estimate=3,
+                ),
+                practice("ex2", "3", _("The third melody was the odd one out.")),
+                practice("ex3", "1", _("The first melody was the odd one out.")),
                 ModularPage(
                     "mdt_repeat",
-                    text(8),
+                    _(
+                        "Do you want to go back to see the instructions "
+                        "and practice questions again?"
+                    ),
                     PushButtonControl(
                         ["repeat", "continue"],
-                        labels=[text(8, suffix="R_0001"), text(8, suffix="R_0002")],
+                        labels=[_("Yes, go back"), _("No, I’m ready to continue")],
                         bot_response="continue",
                     ),
                     time_estimate=3,
@@ -131,7 +169,17 @@ def _training(media_url, language, num_items, label):
             ),
             expected_repetitions=1,
         ),
-        InfoPage(text(9, test_length=num_items), time_estimate=5),
+        InfoPage(
+            Markup(
+                _(
+                    "<p>You are about to start the main test, where you will answer "
+                    "{TEST_LENGTH} questions similar to the ones that you’ve just tried.</p>\n"
+                    "<p>Don’t worry if you find some questions difficult - "
+                    "if you really don’t know the answer, just give your best guess.</p>\n"
+                )
+            ).format(TEST_LENGTH=num_items),
+            time_estimate=5,
+        ),
     )
 
 
@@ -140,7 +188,7 @@ def melodic_discrimination_test(
     num_items=20,
     take_training=True,
     label="MDT",
-    language="en",
+    language=None,
     media_dir=None,
     media_archive_url=None,
     interim_estimator="BM",
@@ -150,13 +198,18 @@ def melodic_discrimination_test(
 
     PsyNet prepares and serves the audio by default. Supply `media_archive_url`
     to change the download source, or `media_dir` to use an existing playback URL.
+    By default MDT uses the deployment's locale when available, or English.
+    Supply `language` to override the locale for this module.
     """
     n_families = len({r["original_melody"] for r in item_bank().values()})
     if type(num_items) is not int or not 1 <= num_items <= n_families:
         raise ValueError(f"num_items must be between 1 and {n_families}")
     if interim_estimator not in METHODS or final_estimator not in METHODS:
         raise ValueError(f"Select an estimator from {METHODS}")
-    if language == "key" or language not in next(iter(_dictionary().values())):
+    if language is None:
+        locale = get_locale()
+        language = locale if locale in MDT_LANGUAGES else "en"
+    elif language not in MDT_LANGUAGES:
         raise ValueError(f"Unknown MDT language: {language}")
     if media_dir is not None and media_archive_url is not None:
         raise ValueError("Choose either media_dir or media_archive_url")
@@ -197,6 +250,7 @@ def melodic_discrimination_test(
         if len(trials) == num_items:
             save_result(participant, label, estimates, final_estimator, num_items)
 
+    _ = _mdt_translator(language)
     module = Module(
         label,
         _training(media_url, language, num_items, label) if take_training else [],
@@ -208,7 +262,7 @@ def melodic_discrimination_test(
             logic=join(MDTTrial.cue(definition=define_item), CodeBlock(score)),
             expected_repetitions=num_items,
         ),
-        InfoPage(_text(language, 14), time_estimate=3),
+        InfoPage(_("You finished the test!"), time_estimate=3),
         assets=media_assets,
     )
     return module
