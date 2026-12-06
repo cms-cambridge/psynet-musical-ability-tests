@@ -15,7 +15,6 @@ WORKDIR /experiment
 
 COPY requirements.txt requirements.txt
 COPY *constraints.txt constraints.txt
-COPY wheels/ wheels/
 
 # ``psynet debug ssh --use-local-psynet`` and ``--use-local-dallinger`` stage
 # local-image-pins.txt: the pins without the packages whose local wheels are
