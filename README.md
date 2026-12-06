@@ -1,6 +1,11 @@
 # PsyNet musical ability tests
 
+> [!WARNING]
+> **Work in progress.** The ports and their interfaces are still being validated. Check the participant experience, scoring and exported data in your own pilot before collecting study data.
+
 This package provides four reusable PsyNet timeline modules. Each uses its original calibrated item bank, instructions, worked examples and repeatable practice with feedback. The default language is English.
+
+**LLM use.** OpenAI Codex, using GPT‑6.2 Astra and GPT‑6.2 Sol, assisted with implementation and testing.
 
 | Instrument | Bank | Default scored trials | Participant task |
 | --- | ---: | ---: | --- |
@@ -73,7 +78,7 @@ PsyNet prepares the audio as part of launch. The example downloads missing clips
 
 PsyNet registers the MP3s as managed assets. Later launches reuse the verified source files and skip copies already in the same asset store. With the default storage, participants load the audio from the experiment's own origin and the application bundle stays small.
 
-To use the [private GitHub ZIP](https://github.com/cms-cambridge/psynet-musical-ability-tests/releases/tag/mdt-media-v4), launch with `MDT_USE_GITHUB_RELEASE=1 psynet debug local --isolated`. To download missing files this way, install the GitHub CLI and sign in with `gh auth login` using an account that can read the repository. CI can supply `GH_TOKEN` with repository Contents read access. Both sources use the same verified cache.
+To use the [MDT v4 GitHub ZIP](https://github.com/cms-cambridge/psynet-musical-ability-tests/releases/tag/mdt-media-v4), launch with `MDT_USE_GITHUB_RELEASE=1 psynet debug local --isolated`. Both sources use the same verified cache. If you use an archive from a private GitHub repository, authenticate GitHub CLI on the machine launching the experiment.
 
 For your own experiment, pass `media_archive_url=MDT_V4_RELEASE` (imported from `musical_tests.prepare_media`) to select the GitHub pack. You can also pass a ZIP URL with `examples/` and `item_bank/` at the archive root. The same manifest verifies every extracted clip. To serve audio directly to participants from another host, pass its playback root as `media_dir`. For files under `static/mdt/`, use `media_dir="/static/mdt"`. A cross-origin playback root must allow the experiment's origin in CORS.
 
@@ -133,7 +138,7 @@ To exercise real playback, start the battery with `psynet debug local --isolated
 
 ## Instruments and sources
 
-When reporting results, cite the original instrument and record the port revision. The calibration banks and translations retain the original MIT notice in `musical_tests/data/LICENSE.md`.
+When reporting results, cite the original instrument and record the port revision. The Python code is available under the [MIT licence](LICENSE). The calibration banks and translations retain their [original MIT notice](musical_tests/data/LICENSE.md).
 
 | Instrument | Source used for the port | Research paper |
 | --- | --- | --- |
