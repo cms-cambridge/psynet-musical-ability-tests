@@ -9,7 +9,9 @@ import pytest
 from musical_tests import prepare_media
 
 
-def test_default_download_resumes_with_only_missing_clips(tmp_path, monkeypatch):
+def test_default_download_resumes_with_only_missing_clips(
+    tmp_path, monkeypatch, capsys
+):
     clips = {"examples/ex1.mp3": b"example", "examples/ex2.mp3": b"practice"}
     monkeypatch.setattr(
         prepare_media,
@@ -29,6 +31,7 @@ def test_default_download_resumes_with_only_missing_clips(tmp_path, monkeypatch)
     monkeypatch.setattr(prepare_media, "urlopen", open_clip)
     assert prepare_media.prepare(tmp_path) == 2
     assert (tmp_path / "examples/ex2.mp3").read_bytes() == clips["examples/ex2.mp3"]
+    assert "1/1 downloaded and verified" in capsys.readouterr().err
 
 
 def test_archive_preparation_reuses_verified_files(tmp_path, monkeypatch):

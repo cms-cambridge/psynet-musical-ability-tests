@@ -3,11 +3,11 @@
 import argparse
 import csv
 import hashlib
-import logging
 import os
 import re
 import shutil
 import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from importlib.resources import files
@@ -26,7 +26,6 @@ MDT_V4_RELEASE = (
 _GITHUB_RELEASE_ASSET = re.compile(
     r"https://github\.com/([\w.-]+/[\w.-]+)/releases/download/([^/?#]+)/([\w.-]+)"
 )
-logger = logging.getLogger(__name__)
 
 
 def digest(path):
@@ -116,7 +115,11 @@ def prepare(destination, source=None, *, archive_url=None):
         elif digest(target) != expected:
             raise ValueError(f"Existing file differs from MDT v4: {target}")
     if missing and archive_url:
-        logger.info("Downloading the MDT v4 archive for %d missing clips", len(missing))
+        print(
+            f"Downloading the MDT v4 archive for {len(missing):,} missing clips…",
+            file=sys.stderr,
+            flush=True,
+        )
         with TemporaryDirectory() as staging:
             download = Path(staging) / "mdt.zip"
             _download_archive(archive_url, download)
@@ -127,12 +130,29 @@ def prepare(destination, source=None, *, archive_url=None):
                 for rel, expected in missing.items():
                     with archive.open(rel) as stream:
                         _install(stream, destination / rel, expected)
+        print(
+            f"Verified {len(missing):,} MDT clips from the archive.",
+            file=sys.stderr,
+            flush=True,
+        )
     elif missing and source is None:
-        logger.info("Downloading %d missing MDT v4 clips from Gold-MSI", len(missing))
+        total = len(missing)
+        print(
+            f"Downloading {total:,} MDT clips from Gold-MSI…",
+            file=sys.stderr,
+            flush=True,
+        )
         with ThreadPoolExecutor(max_workers=8) as pool:
             download = partial(_download_clip, destination)
-            for _ in pool.map(download, missing.keys(), missing.values()):
-                pass
+            for count, _ in enumerate(
+                pool.map(download, missing.keys(), missing.values()), 1
+            ):
+                if count % 100 == 0 or count == total:
+                    print(
+                        f"MDT audio · {count:,}/{total:,} downloaded and verified",
+                        file=sys.stderr,
+                        flush=True,
+                    )
     elif source is not None:
         for rel, expected in missing.items():
             origin = source / rel

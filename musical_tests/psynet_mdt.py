@@ -13,6 +13,7 @@ from psynet.trial.main import Trial
 from .mdt import PARAMETERS, item_bank, next_item
 from .prepare_media import managed_media_assets
 from .scoring import METHODS, estimate_all
+from .visit_state import completed_trials, save_result, visit_variable
 
 
 @lru_cache(maxsize=1)
@@ -57,23 +58,7 @@ class MDTTrial(Trial):
         return float(int(answer) == definition["oddity"])
 
 
-def _history(participant, label):
-    return sorted(
-        (
-            t
-            for t in participant.all_trials
-            if isinstance(t, MDTTrial)
-            and t.complete
-            and not t.failed
-            and t.definition["label"] == label
-        ),
-        key=lambda t: t.id,
-    )
-
-
 def _training(media_url, language, num_items, label):
-    repeat_key = f"{label}_repeat_training"
-
     def text(n, **kw):
         return _text(language, n, **kw)
 
@@ -106,10 +91,16 @@ def _training(media_url, language, num_items, label):
         )
 
     return join(
-        CodeBlock(lambda participant: participant.var.set(repeat_key, True)),
+        CodeBlock(
+            lambda participant: participant.module_state.var.set(
+                "repeat_training", True
+            )
+        ),
         while_loop(
             label=f"{label}_practice",
-            condition=lambda participant: participant.var.get(repeat_key),
+            condition=lambda participant: visit_variable(
+                participant, label, "repeat_training"
+            ),
             logic=join(
                 InfoPage(text(2), time_estimate=12),
                 example(
@@ -133,8 +124,8 @@ def _training(media_url, language, num_items, label):
                     time_estimate=3,
                 ),
                 CodeBlock(
-                    lambda participant: participant.var.set(
-                        repeat_key, participant.answer == "repeat"
+                    lambda participant: participant.module_state.var.set(
+                        "repeat_training", participant.answer == "repeat"
                     )
                 ),
             ),
@@ -179,7 +170,7 @@ def melodic_discrimination_test(
         return module.assets[path].url
 
     def define_item(participant):
-        trials = _history(participant, label)
+        trials = completed_trials(participant, MDTTrial)
         theta = (
             trials[-1].var.estimates[f"ability_{interim_estimator}"] if trials else 0.0
         )
@@ -198,29 +189,22 @@ def melodic_discrimination_test(
         }
 
     def score(participant):
-        trials = _history(participant, label)
+        trials = completed_trials(participant, MDTTrial)
         items = [[t.definition[k] for k in PARAMETERS] for t in trials]
         responses = [int(t.answer) == t.definition["oddity"] for t in trials]
         estimates = estimate_all(items, responses)
         trials[-1].var.set("estimates", estimates)
         if len(trials) == num_items:
-            key = f"ability_{final_estimator}"
-            participant.var.set(
-                label,
-                {
-                    "ability": estimates[key],
-                    "ability_sem": estimates[key + "_sem"],
-                    "estimator": final_estimator,
-                    "num_items": num_items,
-                },
-            )
+            save_result(participant, label, estimates, final_estimator, num_items)
 
     module = Module(
         label,
         _training(media_url, language, num_items, label) if take_training else [],
         while_loop(
             label=f"{label}_items",
-            condition=lambda participant: len(_history(participant, label)) < num_items,
+            condition=lambda participant: (
+                len(completed_trials(participant, MDTTrial)) < num_items
+            ),
             logic=join(MDTTrial.cue(definition=define_item), CodeBlock(score)),
             expected_repetitions=num_items,
         ),

@@ -10,6 +10,7 @@ from .banks import FAMILY, FILENAME, item_bank, nearest_items
 from .mdt import PARAMETERS
 from .music_pages import MusicPages
 from .scoring import METHODS, estimate_all
+from .visit_state import completed_trials, save_result, visit_variable
 
 MEDIA_ROOT = "https://media.gold-msi.org/test_materials"
 MPT_MEDIA = f"{MEDIA_ROOT}/MPT"
@@ -54,25 +55,15 @@ def _module(
         raise ValueError(f"Select an estimator from {METHODS}")
     directory = {"mpt": "v1-1/audio/", "cabat": "audio/", "piat": ""}[instrument]
     media = media_dir.rstrip("/")
-    answer_plan = f"{label}_correct_answers"
-
     keys = sorted(key_counts)
 
     def plan_answers(participant):
-        participant.var.set(answer_plan, random.choices(keys, k=num_items))
+        participant.module_state.var.set(
+            "correct_answers", random.choices(keys, k=num_items)
+        )
 
     def history(participant):
-        return sorted(
-            (
-                trial
-                for trial in participant.all_trials
-                if isinstance(trial, MusicTrial)
-                and trial.complete
-                and not trial.failed
-                and trial.definition["label"] == label
-            ),
-            key=lambda trial: trial.id,
-        )
+        return completed_trials(participant, MusicTrial)
 
     def define_item(participant):
         trials = history(participant)
@@ -80,7 +71,9 @@ def _module(
             trials[-1].var.estimates[f"ability_{interim_estimator}"] if trials else 0.0
         )
         required = (
-            participant.var.get(answer_plan)[len(trials)] if constrain_answers else None
+            visit_variable(participant, label, "correct_answers")[len(trials)]
+            if constrain_answers
+            else None
         )
         candidates = nearest_items(
             instrument,
@@ -113,16 +106,7 @@ def _module(
         estimates = estimate_all(items, responses)
         trials[-1].var.set("estimates", estimates)
         if len(trials) == num_items:
-            key = f"ability_{final_estimator}"
-            participant.var.set(
-                label,
-                {
-                    "ability": estimates[key],
-                    "ability_sem": estimates[key + "_sem"],
-                    "estimator": final_estimator,
-                    "num_items": len(trials),
-                },
-            )
+            save_result(participant, label, estimates, final_estimator, num_items)
 
     return Module(
         label,
