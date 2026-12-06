@@ -102,6 +102,8 @@ MDT ships its original translations as [PsyNet gettext catalogs](musical_tests/l
 python -c 'from psynet.translation.utils import create_pot; create_pot("musical_tests/psynet_mdt.py", "musical_tests/locales/musical_tests.pot")'
 ```
 
+### Scoring and exports
+
 Scored PsyNet trials retain the item ID, calibrated parameters, source melody, answer key, stimulus path, participant answer and binary score. The trial's `var.estimates` contains each `ability_METHOD` and `ability_METHOD_sem`.
 
 For the other three instruments, `MusicTrial.definition` also holds the original full bank row, selection ability, stimulus URL and required answer (if constrained). Each completed scored trial has the participant answer, binary score and all four estimates in `trial.var.estimates`.
