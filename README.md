@@ -30,6 +30,8 @@ psynet debug local --isolated
 
 Open the participant link printed after `Ready.` The battery streams its clips from Gold-MSI. **MDT's first launch downloads 1.09 GiB of audio** and shows how many of the missing clips it has verified. Allow several minutes on a new machine. Later launches reuse the cache.
 
+After a test run, see [Scoring and exports](#scoring-and-exports) to find each participant's ability estimate and standard error.
+
 ### Deploy an example
 
 Run the [standard PsyNet deployment commands](https://psynetdev.gitlab.io/PsyNet/deploy/running_a_study.html) from the example directory after setup. Use `psynet debug local --docker` to check the deployment image locally. Both the local environment and the image install the same GitHub revision of the library and the dependencies pinned in `constraints.txt`.
@@ -102,13 +104,44 @@ MDT ships its original translations as [PsyNet gettext catalogs](musical_tests/l
 python -c 'from psynet.translation.utils import create_pot; create_pot("musical_tests/psynet_mdt.py", "musical_tests/locales/musical_tests.pot")'
 ```
 
-### Scoring and exports
+## Scoring and exports
 
-Scored PsyNet trials retain the item ID, calibrated parameters, source melody, answer key, stimulus path, participant answer and binary score. The trial's `var.estimates` contains each `ability_METHOD` and `ability_METHOD_sem`.
+For all four tests, **use `database/module_state.csv` for one final score per administration**. After `psynet export local`, look in the export's `database/` directory. Each CSV corresponds to the database table of the same name. PsyNet's Python API uses `.var` (singular). The database and CSVs store these variables as JSON in the `vars` column.
 
-For the other three instruments, `MusicTrial.definition` also holds the original full bank row, selection ability, stimulus URL and required answer (if constrained). Each completed scored trial has the participant answer, binary score and all four estimates in `trial.var.estimates`.
+| What you need | Export file | Where to look |
+| --- | --- | --- |
+| Final ability for each administration | `module_state.csv` | Read `result` inside `vars`. Use `participant_id`, `module_id` and `run_index` to distinguish visits. |
+| Latest completed result for each test | `participant.csv` | Read the module label inside `vars`, e.g. `MDT` for `participant.var.MDT`. |
+| Ability estimates after each scored item | `trial.csv` | Read `estimates` inside `vars`, e.g. `ability_WL` and `ability_WL_sem`. |
+| Response and item correctness | `trial.csv` | The `answer` column holds the response. The `score` column is 1 for correct and 0 for incorrect. |
 
-Each visit to a musical test starts a new administration. Its module state stores the final ability, SEM, estimator and trial count in `var.result`. The participant variable named by the module label (for example, `participant.var.MDT`) holds the latest completed result. After `psynet export local`, use the `module_state` table and its `run_index` to distinguish repeat visits. Read constrained answer plans from the visit's `correct_answers` variable. Older exports recorded them as participant variables named `<label>_correct_answers`.
+The default labels are `MDT`, `MPT`, `BAT` (CA-BAT) and `PIAT`. A custom `label` changes both the `module_id` and the key in the participant's `vars`. If a participant takes MDT twice, the module table keeps both results with `run_index` 1 and 2. The participant's `MDT` entry updates when the second test finishes.
+
+### Read final scores in Python
+
+Run this from the export directory. The test saves `result` after the last scored item. The example skips visits without an ability estimate and prints the score, its standard error, the final estimator (WL by default) and the number of scored items.
+
+```python
+import csv
+import json
+
+with open("database/module_state.csv", encoding="utf-8", newline="") as file:
+    for visit in csv.DictReader(file):
+        result = json.loads(visit["vars"]).get("result")
+        if not isinstance(result, dict) or "ability" not in result:
+            continue
+        print(
+            visit["participant_id"], visit["module_id"], visit["run_index"],
+            result["ability"], result["ability_sem"],
+            result["estimator"], result["num_items"],
+        )
+```
+
+### Link scores to individual items
+
+Join `trial.module_state_id` to `module_state.id` and `module_state.participant_id` to `participant.id`. Within a visit, use `num` in the trial's `definition` JSON for the item order. Each trial's `estimates` contains the cumulative ML, BM, EAP and WL estimates and their standard errors. See [EAP uncertainty](#score-existing-responses) for the distinction between `ability_EAP_sem` and `ability_EAP_posterior_sd`.
+
+MDT trial definitions include the item ID, calibrated parameters, source melody, answer key and stimulus URL. For MPT, CA-BAT and PIAT, the definition includes the full bank row, selection ability, stimulus URL and required answer (if constrained). Read constrained answer plans from `correct_answers` in the module visit's `vars`. Older exports stored them under `<label>_correct_answers` in the participant's `vars`.
 
 ## Score existing responses
 
