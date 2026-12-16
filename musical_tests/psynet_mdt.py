@@ -2,7 +2,9 @@
 
 from functools import lru_cache, partial
 from importlib.resources import files
+from math import ceil
 from pathlib import Path
+from statistics import mean
 from tempfile import TemporaryDirectory
 
 from markupsafe import Markup
@@ -12,13 +14,13 @@ from psynet.timeline import CodeBlock, Event, Module, PageMaker, join, while_loo
 from psynet.trial.main import Trial
 from psynet.utils import get_locale, get_translator, null_translator
 
-from .mdt import PARAMETERS, item_bank, next_item
-from .prepare_media import managed_media_assets
-from .scoring import METHODS, estimate_all
-from .visit_state import completed_trials, save_result, visit_variable
-
+from .adaptive import adaptive_loop
+from .mdt import item_bank, next_item
+from .prepare_media import duration_seconds, managed_media_assets
+from .visit_state import visit_variable
 
 MDT_LANGUAGES = frozenset({"de", "de_f", "en", "es", "fr", "it", "lv", "pt", "ru"})
+RESPONSE_SECONDS = 3
 
 
 @lru_cache(maxsize=len(MDT_LANGUAGES))
@@ -40,7 +42,15 @@ def _mdt_translator(language):
         )
 
 
-def _audio(label, url, prompt, choices, bot_answer):
+def _stimulus_path(row):
+    return f"item_bank/audio_stimuli/{row['file_name']}.mp3"
+
+
+def _audio_time(seconds):
+    return ceil(seconds) + RESPONSE_SECONDS
+
+
+def _audio(label, url, prompt, choices, bot_answer, time_estimate):
     return ModularPage(
         label,
         AudioPrompt(url, prompt),
@@ -49,12 +59,17 @@ def _audio(label, url, prompt, choices, bot_answer):
             name: Event(is_triggered_by="promptEnd")
             for name in ("responseEnable", "submitEnable")
         },
-        time_estimate=15,
+        time_estimate=time_estimate,
     )
 
 
 class MDTTrial(Trial):
-    time_estimate = 15
+    # The timeline needs an estimate before the adaptive item is known.
+    # Each page credits its own recording length, which varies by item.
+    time_estimate = _audio_time(
+        mean(duration_seconds(_stimulus_path(row)) for row in item_bank().values())
+    )
+    check_time_credit_received = False
 
     def show_trial(self, experiment, participant):
         d = self.definition
@@ -66,7 +81,20 @@ class MDTTrial(Trial):
             )
         ).format(NUM_QUESTION=d["num"], TEST_LENGTH=d["length"])
         prompt = progress + Markup("<br>") + _("Which melody was the odd one out?")
-        return _audio("mdt_trial", d["url"], prompt, ["1", "2", "3"], "1")
+        # Alternate correct and incorrect answers to exercise both scoring paths.
+        key = d["oddity"]
+        bot_answer = str(key if d["num"] % 2 else key % 3 + 1)
+        seconds = d.get("duration_seconds")
+        if seconds is None:  # Existing trials can predate the duration field.
+            seconds = duration_seconds(_stimulus_path(d))
+        return _audio(
+            "mdt_trial",
+            d["url"],
+            prompt,
+            ["1", "2", "3"],
+            bot_answer,
+            _audio_time(seconds),
+        )
 
     def score_answer(self, answer, definition):
         return float(int(answer) == definition["oddity"])
@@ -77,11 +105,11 @@ def _training(media_url, language, num_items, label):
     next_button = _("Next")
 
     def example(label, file, prompt, choices, answer):
+        path = f"examples/{file}.mp3"
+        estimate = _audio_time(duration_seconds(path))
         return PageMaker(
-            lambda: _audio(
-                label, media_url(f"examples/{file}.mp3"), prompt, choices, answer
-            ),
-            time_estimate=15,
+            lambda: _audio(label, media_url(path), prompt, choices, answer, estimate),
+            time_estimate=estimate,
         )
 
     def practice(file, correct, explanation):
@@ -204,8 +232,6 @@ def melodic_discrimination_test(
     n_families = len({r["original_melody"] for r in item_bank().values()})
     if type(num_items) is not int or not 1 <= num_items <= n_families:
         raise ValueError(f"num_items must be between 1 and {n_families}")
-    if interim_estimator not in METHODS or final_estimator not in METHODS:
-        raise ValueError(f"Select an estimator from {METHODS}")
     if language is None:
         locale = get_locale()
         language = locale if locale in MDT_LANGUAGES else "en"
@@ -222,45 +248,27 @@ def melodic_discrimination_test(
             return f"{media_dir.rstrip('/')}/{path}"
         return module.assets[path].url
 
-    def define_item(participant):
-        trials = completed_trials(participant, MDTTrial)
-        theta = (
-            trials[-1].var.estimates[f"ability_{interim_estimator}"] if trials else 0.0
-        )
-        row = next_item(theta, [t.definition["id"] for t in trials])
+    def select_item(participant, theta, administered):
+        row = next_item(theta, administered)
+        path = _stimulus_path(row)
         return {
             **row,
-            "label": label,
-            "language": language,
-            "length": num_items,
-            "num": len(trials) + 1,
-            "criterion": "bOpt",
-            "information": abs(row["difficulty"] - theta),
-            "interim_estimator": interim_estimator,
-            "final_estimator": final_estimator,
-            "url": media_url(f"item_bank/audio_stimuli/{row['file_name']}.mp3"),
+            "url": media_url(path),
+            "duration_seconds": duration_seconds(path),
         }
-
-    def score(participant):
-        trials = completed_trials(participant, MDTTrial)
-        items = [[t.definition[k] for k in PARAMETERS] for t in trials]
-        responses = [int(t.answer) == t.definition["oddity"] for t in trials]
-        estimates = estimate_all(items, responses)
-        trials[-1].var.set("estimates", estimates)
-        if len(trials) == num_items:
-            save_result(participant, label, estimates, final_estimator, num_items)
 
     _ = _mdt_translator(language)
     module = Module(
         label,
         _training(media_url, language, num_items, label) if take_training else [],
-        while_loop(
-            label=f"{label}_items",
-            condition=lambda participant: (
-                len(completed_trials(participant, MDTTrial)) < num_items
-            ),
-            logic=join(MDTTrial.cue(definition=define_item), CodeBlock(score)),
-            expected_repetitions=num_items,
+        adaptive_loop(
+            MDTTrial,
+            select_item,
+            label=label,
+            language=language,
+            num_items=num_items,
+            interim_estimator=interim_estimator,
+            final_estimator=final_estimator,
         ),
         InfoPage(_("You finished the test!"), time_estimate=3),
         assets=media_assets,

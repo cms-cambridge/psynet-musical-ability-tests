@@ -5,7 +5,7 @@
 
 This package provides four reusable PsyNet timeline modules. Each uses its original calibrated item bank, instructions, worked examples and repeatable practice with feedback. The default language is English.
 
-**LLM use.** OpenAI Codex, using GPT‑6.2 Astra and GPT‑6.2 Sol, assisted with implementation and testing.
+**LLM use.** OpenAI Codex, using GPT‑6, GPT‑6.2 Astra and GPT‑6.2 Sol, assisted with implementation and testing.
 
 | Instrument | Bank | Default scored trials | Participant task |
 | --- | ---: | ---: | --- |
@@ -94,6 +94,12 @@ timeline = Timeline(melodic_discrimination_test())
 
 The default interim estimator is BM. The default final estimator is WL. Set `interim_estimator` and `final_estimator` independently to ML, BM, EAP or WL. Other arguments include `num_items`, `take_training`, `label` and `media_dir`. Give each module instance a unique label. The first draw uses the original first-item pool. Subsequent draws exclude melody families heard in the current administration. Exact ties under the nearest-difficulty rule are sampled uniformly. A requested length must fit the available families.
 
+### Plan MDT timing
+
+PsyNet estimates **9 minutes 30 seconds** for the default 20 questions and one pass through training. Before item selection, it budgets 23 seconds per question using the bank's mean recording length. Each audio page credits the selected recording's duration rounded up to the next whole second, plus **3 seconds for the response**. This allowance is a planning assumption. Pilot it with your participants before setting study duration and compensation.
+
+The answer buttons unlock when playback finishes. The recordings last 11–37 seconds, so actual time varies with the items selected and any repeated practice. The [manifest](musical_tests/data/mdt-media.csv) includes the duration of each original MP3, measured with `ffprobe`. If you change the host, serve the same recordings.
+
 ### Run MDT in another language
 
 Set `locale` in [the example's config.txt](examples/mdt/config.txt) to `de`, `es`, `fr`, `it`, `lv`, `pt` or `ru`, then launch as usual. PsyNet uses one locale per deployment. MDT uses the deployed locale when it has a translation and falls back to English otherwise. When embedding MDT in another experiment, `melodic_discrimination_test(language="de_f")` selects the original formal German text while PsyNet's controls follow the deployment locale. The optional `language` argument also accepts any of the standard MDT locales, including `en`.
@@ -141,7 +147,9 @@ with open("database/module_state.csv", encoding="utf-8", newline="") as file:
 
 Join `trial.module_state_id` to `module_state.id` and `module_state.participant_id` to `participant.id`. Within a visit, use `num` in the trial's `definition` JSON for the item order. Each trial's `estimates` contains the cumulative ML, BM, EAP and WL estimates and their standard errors. See [EAP uncertainty](#score-existing-responses) for the distinction between `ability_EAP_sem` and `ability_EAP_posterior_sd`.
 
-MDT trial definitions include the item ID, calibrated parameters, source melody, answer key and stimulus URL. For MPT, CA-BAT and PIAT, the definition includes the full bank row, selection ability, stimulus URL and required answer (if constrained). Read constrained answer plans from `correct_answers` in the module visit's `vars`. Older exports stored them under `<label>_correct_answers` in the participant's `vars`.
+All four tests store the bank row, stimulus URL and `selection_theta` (the ability used to choose the item) in the trial definition. MDT uses `oddity` for the correct position and `duration_seconds` for the recording length. In the definition JSON, `in_key` is a boolean, counts are numbers and missing `length_crotchets` values are `null`. Older MDT exports used strings. Compare those values explicitly with `"TRUE"` and treat `"NA"` as missing. Python treats both `"FALSE"` and `"TRUE"` as truthy.
+
+For MPT, CA-BAT and PIAT, the definition also includes the required answer if constrained. Read constrained answer plans from `correct_answers` in the module visit's `vars`. Older exports stored them under `<label>_correct_answers` in the participant's `vars`.
 
 ## Score existing responses
 
@@ -167,7 +175,16 @@ python -m pytest tests
 
 On a fresh machine, launch the MDT example once before running the bot test. Downloading the full bank can exceed the bot harness's 60-second startup timeout.
 
-The reference data contain synthetic responses. Four complete adaptive histories cover all-correct, all-incorrect, mixed and alternating answers. At each step the tests check that the R-selected ID is among the Python candidates and compare the estimates and errors with catR 3.17. A separate fixture varies all four item parameters. To regenerate the fixtures from the repository root, run `Rscript tests/generate_reference.R` with catR 3.17 installed. Runtime scoring requires only NumPy and SciPy.
+The MDT bot alternates correct and incorrect answers. Four synthetic reference histories cover all-correct, all-incorrect, mixed and alternating answers. At each step the tests compare the complete set of nearest eligible IDs, the selected item's key and filename, and its cumulative estimates and errors against the original R bank and catR 3.17. A separate fixture varies all four item parameters. Runtime scoring requires only NumPy and SciPy.
+
+To regenerate these fixtures, use the [MDT 2.9.2 checkout](https://github.com/pmcharrison/mdt/tree/bd99867). To independently check a PsyNet export, pass the directory containing `trial.csv` to the second command. It uses `jsonlite` and catR 3.17 to verify every completed visit labelled `MDT`, including trial scores, cumulative estimates, final results and each participant's latest result.
+
+```sh
+Rscript tests/generate_reference.R /path/to/mdt
+Rscript tests/check_mdt_export.R /path/to/export/database /path/to/mdt
+```
+
+Very small numerical differences between R and SciPy can change the next item when the estimate is almost exactly halfway between two difficulties. We observed this once with MPT using ML for interim selection.
 
 For the three newer ports, `tests/battery_reference.csv` covers 320 scoring steps across 12 full administrations, including the fixed CA-BAT first pair and constrained answer schedules. The independent R generator reads the pinned original source banks. Run the following from the repository root to reproduce the import, fixtures and bot check.
 

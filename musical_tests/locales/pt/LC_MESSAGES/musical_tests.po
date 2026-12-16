@@ -67,7 +67,7 @@ msgid ""
 "<p>You are about to start the main test, where you will answer {TEST_LENGTH} questions similar to the ones that you’ve just tried.</p>\n"
 "<p>Don’t worry if you find some questions difficult - if you really don’t know the answer, just give your best guess.</p>\n"
 msgstr ""
-"<p>Vai agora começar o teste, onde vai responder a perguntas semelhantes às que praticou.</p>\n"
+"<p>Vai agora começar o teste, onde vai responder a {TEST_LENGTH} perguntas semelhantes às que praticou.</p>\n"
 "<p>Não se preocupe se algumas lhe parecerem difíceis - se não souber a resposta, dê o seu melhor palpite.</p>\n"
 
 msgid "You finished the test!"

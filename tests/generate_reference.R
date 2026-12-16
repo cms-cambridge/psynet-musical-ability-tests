@@ -1,6 +1,10 @@
-# Run from the repository root using catR 3.17. Uses no participant data.
+# Run from the repository root with the original MDT 2.9.2 checkout.
 stopifnot(as.character(packageVersion("catR")) == "3.17")
-bank <- read.csv("musical_tests/data/mdt.csv")
+root <- commandArgs(trailingOnly = TRUE)
+stopifnot(length(root) == 1, read.dcf(file.path(root, "DESCRIPTION"))[1, "Version"] == "2.9.2")
+load(file.path(root, "data", "item_bank.rda"))
+bank <- item_bank
+stopifnot(all(bank$answer == bank$oddity))
 par <- as.matrix(bank[c("discrimination", "difficulty", "guessing", "inattention")])
 stopifnot(all(bank$id == seq_len(nrow(bank))))
 set.seed(2738)
@@ -14,11 +18,16 @@ for (pattern in c("correct", "wrong", "mixed", "alternating")) {
     if (i == 1) ok <- ok & bank$item_index == 1
     pick <- catR::nextItem(par, theta = theta, out = if(length(ids)) ids,
                            criterion = "bOpt", nAvailable = as.numeric(ok), maxItems = Inf)
+    distance <- abs(bank$difficulty - theta)
+    candidates <- which(ok & distance == min(distance[ok]))
+    stopifnot(pick$item %in% candidates)
     ids <- c(ids, pick$item)
     x <- c(x, switch(pattern, correct = 1L, wrong = 0L, mixed = as.integer(i %% 3 != 0),
                      alternating = i %% 2))
     items <- par[ids, , drop = FALSE]
-    row <- list(pattern = pattern, trial = i, id = pick$item, score = tail(x,1))
+    row <- list(pattern = pattern, trial = i, id = pick$item, score = tail(x,1),
+                answer = bank$answer[pick$item], filename = bank$file_name[pick$item],
+                candidates = paste(candidates, collapse = " "))
     for (m in c("ML", "BM", "EAP", "WL")) {
       value <- catR::thetaEst(items, x, method = m)
       key <- paste0("ability_", m)

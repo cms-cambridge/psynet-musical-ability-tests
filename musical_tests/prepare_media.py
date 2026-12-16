@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
-from functools import partial
+from functools import lru_cache, partial
 from importlib.resources import files
 from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory
@@ -36,9 +36,19 @@ def digest(path):
     return h.hexdigest()
 
 
-def media_manifest():
+@lru_cache(maxsize=1)
+def _recordings():
     with files("musical_tests").joinpath("data/mdt-media.csv").open(newline="") as f:
-        return {row["path"]: row["sha256"] for row in csv.DictReader(f)}
+        return {row["path"]: row for row in csv.DictReader(f)}
+
+
+def media_manifest():
+    return {path: row["sha256"] for path, row in _recordings().items()}
+
+
+def duration_seconds(path):
+    """Duration of the original MDT v4 recording, independent of its playback URL."""
+    return float(_recordings()[path]["duration_seconds"])
 
 
 def _install(stream, target, expected):
