@@ -96,7 +96,9 @@ The default interim estimator is BM. The default final estimator is WL. Set `int
 
 ### Plan MDT timing
 
-PsyNet estimates **9 minutes 30 seconds** for the default 20 questions and one pass through training. Before item selection, it budgets 23 seconds per question using the bank's mean recording length. Each audio page credits the selected recording's duration rounded up to the next whole second, plus **3 seconds for the response**. This allowance is a planning assumption. Pilot it with your participants before setting study duration and compensation.
+PsyNet estimates **9 minutes 30 seconds** for the default 20 questions and one pass through training. Before item selection, it budgets 23 seconds per question using the bank's mean recording length. Each scored question credits the selected recording's duration rounded up to the next whole second, plus **3 seconds for the response**. Shorter and longer runs therefore earn different time credit. Participants can repeat practice as often as they like, but only the first pass earns credit. Pilot the response allowance before setting study duration and compensation.
+
+If you wrap the module in another PsyNet `while_loop`, set `fix_time_credit=False` on that outer loop to preserve the variable credit for scored questions.
 
 The answer buttons unlock when playback finishes. The recordings last 11–37 seconds, so actual time varies with the items selected and any repeated practice. The [manifest](musical_tests/data/mdt-media.csv) includes the duration of each original MP3, measured with `ffprobe`. If you change the host, serve the same recordings.
 
@@ -121,7 +123,7 @@ For all four tests, **use `database/module_state.csv` for one final score per ad
 | Ability estimates after each scored item | `trial.csv` | Read `estimates` inside `vars`, e.g. `ability_WL` and `ability_WL_sem`. |
 | Response and item correctness | `trial.csv` | The `answer` column holds the response. The `score` column is 1 for correct and 0 for incorrect. |
 
-The default labels are `MDT`, `MPT`, `BAT` (CA-BAT) and `PIAT`. A custom `label` changes both the `module_id` and the key in the participant's `vars`. If a participant takes MDT twice, the module table keeps both results with `run_index` 1 and 2. The participant's `MDT` entry updates when the second test finishes.
+The default labels are `MDT`, `MPT`, `BAT` (CA-BAT) and `PIAT`. A custom `label` changes both the `module_id` and the key in the participant's `vars`. If a participant takes MDT twice, the module table keeps both results with `run_index` 1 and 2. The participant's `MDT` entry updates on the last scored answer, even if they leave the final screen open and the module's `finished` flag is still false.
 
 ### Read final scores in Python
 
@@ -175,13 +177,16 @@ python -m pytest tests
 
 On a fresh machine, launch the MDT example once before running the bot test. Downloading the full bank can exceed the bot harness's 60-second startup timeout.
 
-The MDT bot alternates correct and incorrect answers. Four synthetic reference histories cover all-correct, all-incorrect, mixed and alternating answers. At each step the tests compare the complete set of nearest eligible IDs, the selected item's key and filename, and its cumulative estimates and errors against the original R bank and catR 3.17. A separate fixture varies all four item parameters. Runtime scoring requires only NumPy and SciPy.
+The default serial MDT test runs three bots with alternating, all-correct and all-incorrect answers. It checks each question's credit and the final total. The all-correct bot also repeats practice to check that the extra pass earns no credit.
 
-To regenerate these fixtures, use the [MDT 2.9.2 checkout](https://github.com/pmcharrison/mdt/tree/bd99867). To independently check a PsyNet export, pass the directory containing `trial.csv` to the second command. It uses `jsonlite` and catR 3.17 to verify every completed visit labelled `MDT`, including trial scores, cumulative estimates, final results and each participant's latest result.
+Four synthetic reference histories cover all-correct, all-incorrect, mixed and alternating answers. At each step the tests compare the complete set of nearest eligible IDs, the selected item's key and filename, and its cumulative estimates and errors against the original R bank and catR 3.17. A separate fixture varies all four item parameters. Runtime scoring requires only NumPy and SciPy.
+
+To regenerate these fixtures, use the [MDT 2.9.2 checkout](https://github.com/pmcharrison/mdt/tree/bd99867). To independently check a PsyNet export, pass the directory containing `trial.csv` to the second command. It uses `jsonlite` and catR 3.17 to verify each non-failed, scored visit labelled `MDT`, including trial scores, cumulative estimates, final results and each participant's latest result. The third command tests the checker itself using valid and deliberately corrupted exports.
 
 ```sh
 Rscript tests/generate_reference.R /path/to/mdt
 Rscript tests/check_mdt_export.R /path/to/export/database /path/to/mdt
+MDT_R_ROOT=/path/to/mdt python -m pytest tests/test_mdt_export.py
 ```
 
 Very small numerical differences between R and SciPy can change the next item when the estimate is almost exactly halfway between two difficulties. We observed this once with MPT using ML for interim selection.

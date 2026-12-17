@@ -16,6 +16,7 @@ def adaptive_loop(
     num_items,
     interim_estimator,
     final_estimator,
+    fix_time_credit=True,
 ):
     """Cue one item at a time and score the finalized trials in this visit."""
     if interim_estimator not in METHODS or final_estimator not in METHODS:
@@ -57,4 +58,5 @@ def adaptive_loop(
         condition=lambda participant: len(history(participant)) < num_items,
         logic=join(trial_class.cue(definition=define_item), CodeBlock(score)),
         expected_repetitions=num_items,
+        fix_time_credit=fix_time_credit,
     )

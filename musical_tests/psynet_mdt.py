@@ -196,6 +196,7 @@ def _training(media_url, language, num_items, label):
                 ),
             ),
             expected_repetitions=1,
+            fix_time_credit=True,  # Repeating practice earns no extra credit.
         ),
         InfoPage(
             Markup(
@@ -269,6 +270,8 @@ def melodic_discrimination_test(
             num_items=num_items,
             interim_estimator=interim_estimator,
             final_estimator=final_estimator,
+            # Credit each selected recording, even when the run exceeds the mean.
+            fix_time_credit=False,
         ),
         InfoPage(_("You finished the test!"), time_estimate=3),
         assets=media_assets,
