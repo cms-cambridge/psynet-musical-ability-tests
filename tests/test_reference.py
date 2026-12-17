@@ -1,4 +1,5 @@
 import csv
+import json
 from itertools import groupby
 from pathlib import Path
 
@@ -6,7 +7,30 @@ import numpy as np
 import pytest
 
 from musical_tests.mdt import PARAMETERS, item_bank, nearest_items
+from musical_tests.prepare_media import media_manifest
 from musical_tests.scoring import estimate_all
+
+
+def test_mdt_bank_round_trips_as_typed_trial_json():
+    rows = json.loads(json.dumps(list(item_bank().values())))
+    assert len(rows) == 1920
+    assert sum(row["in_key"] is True for row in rows) == 960
+    assert sum(row["in_key"] is False for row in rows) == 960
+    assert sum(row["length_crotchets"] is None for row in rows) == 720
+    for row in rows:
+        for key in (
+            "little_id",
+            "contour_dif",
+            "change_note",
+            "displacement",
+            "length_level",
+            "num_notes",
+            "length_crotchets",
+        ):
+            if key != "length_crotchets" or row[key] is not None:
+                assert type(row[key]) is int
+    paths = {f"item_bank/audio_stimuli/{r['file_name']}.mp3" for r in rows}
+    assert paths | {f"examples/ex{i}.mp3" for i in (1, 2, 3)} == set(media_manifest())
 
 
 def test_catR_reference_histories():
@@ -16,7 +40,11 @@ def test_catR_reference_histories():
             theta = 0
             for row in history:
                 item_id = int(row["id"])
-                assert item_id in nearest_items(theta, ids)
+                candidates = nearest_items(theta, ids)
+                assert candidates == [int(i) for i in row["candidates"].split()]
+                assert item_id in candidates
+                assert item_bank()[item_id]["oddity"] == int(row["answer"])
+                assert item_bank()[item_id]["file_name"] == row["filename"]
                 ids.append(item_id)
                 items.append([item_bank()[item_id][p] for p in PARAMETERS])
                 responses.append(int(row["score"]))

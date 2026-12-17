@@ -1,15 +1,16 @@
-"""Calibrated banks and bOpt selection for MPT, CA-BAT and PIAT."""
+"""Typed calibration banks and nearest-difficulty (bOpt) selection."""
 
 import csv
 from functools import lru_cache
 from importlib.resources import files
 
-FAMILY = {"mpt": "song", "cabat": "track_name", "piat": None}
-FILENAME = {"mpt": "file", "cabat": "file_name", "piat": "Filename"}
+PARAMETERS = ("discrimination", "difficulty", "guessing", "inattention")
+FAMILY = {"mdt": "original_melody", "mpt": "song", "cabat": "track_name", "piat": None}
+FILENAME = {"mdt": "file_name", "mpt": "file", "cabat": "file_name", "piat": "Filename"}
 
 
 def _value(value):
-    if value == "":
+    if value in ("", "NA"):
         return None
     if value in ("TRUE", "FALSE"):
         return value == "TRUE"
@@ -19,7 +20,7 @@ def _value(value):
         return float(value)
 
 
-@lru_cache(maxsize=3)
+@lru_cache(maxsize=4)
 def item_bank(instrument):
     """Return the calibrated source rows indexed by their original one-based ID."""
     strings = {FAMILY[instrument], FILENAME[instrument], "mistuning_direction"}
@@ -44,13 +45,19 @@ def nearest_items(
     heard = {bank[i][family] for i in used} if family else set()
     if fix_first_item and instrument != "cabat":
         raise ValueError("The fixed first-item pair belongs to CA-BAT")
-    pool = (bank[i] for i in (23, 24)) if fix_first_item and not used else bank.values()
+    answer_key = "oddity" if instrument == "mdt" else "answer"
+    pool = bank.values()
+    if not used:
+        if instrument == "mdt":
+            pool = (row for row in pool if row["item_index"] == 1)
+        elif fix_first_item:
+            pool = (bank[23], bank[24])
     eligible = [
         row
         for row in pool
         if row["id"] not in used
         and (not family or row[family] not in heard)
-        and (required_answer is None or row["answer"] == required_answer)
+        and (required_answer is None or row[answer_key] == required_answer)
     ]
     if not eligible:
         raise ValueError("No unused item satisfies the selection constraints")
